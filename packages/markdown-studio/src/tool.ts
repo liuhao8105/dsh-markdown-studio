@@ -92,8 +92,7 @@ export function dispatchStudioAction(state: DraftState, args: StudioActionArgs):
 }
 
 export function createMarkdownStudioTool(
-  state: DraftState,
-  persist: () => Promise<void>,
+  executeAction: (args: StudioActionArgs) => Promise<StudioActionResult>,
 ) {
   return defineTool({
     name: 'markdown_studio',
@@ -131,15 +130,12 @@ export function createMarkdownStudioTool(
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],
     },
     async execute(args) {
-      let result: StudioActionResult
       try {
-        result = dispatchStudioAction(state, args)
+        return await executeAction(args)
       } catch (error) {
         if (error instanceof StudioActionError) throw new ToolArgsError([error.message])
         throw error
       }
-      if (result.ok && ['new', 'open', 'mark_saved'].includes(result.action)) await persist()
-      return result
     },
   })
 }
