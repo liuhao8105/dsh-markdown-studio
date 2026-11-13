@@ -57,6 +57,6 @@ describe('MarkdownStudioTab', () => {
     expect(screen.getByRole('alert').textContent).toContain('连接暂时不可用')
     fireEvent.click(screen.getByRole('tab', { name: '所见即所得' }))
     expect(screen.getByRole('tab', { name: '所见即所得' }).getAttribute('aria-selected')).toBe('true')
-    expect(screen.getByText('所见即所得编辑器正在准备中…')).not.toBeNull()
+    expect(screen.getByLabelText('所见即所得 Markdown 编辑器')).not.toBeNull()
   })
 })
