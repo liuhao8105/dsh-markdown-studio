@@ -1,0 +1,131 @@
+import { basename } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import type { DraftMutation, DraftSnapshot, RecoveryDraft, UpdateDraftInput } from './contracts.ts'
+
+export interface DraftStateOptions {
+  readonly maxContentBytes: number
+  readonly createId?: () => string
+  readonly now?: () => number
+  readonly recovered?: RecoveryDraft
+}
+
+function titleOf(path: string | null): string {
+  return path === null ? '未命名' : basename(path) || '未命名'
+}
+
+export class DraftState {
+  private readonly maxContentBytes: number
+  private readonly createId: () => string
+  private readonly now: () => number
+  private current: DraftSnapshot
+
+  constructor(options: DraftStateOptions) {
+    this.maxContentBytes = options.maxContentBytes
+    this.createId = options.createId ?? randomUUID
+    this.now = options.now ?? Date.now
+    const recovered = options.recovered
+    this.current = recovered === undefined
+      ? {
+          documentId: this.createId(),
+          revision: 0,
+          stateVersion: 0,
+          openRequestId: 0,
+          path: null,
+          title: '未命名',
+          content: '',
+          dirty: false,
+          updatedAt: this.now(),
+        }
+      : {
+          documentId: recovered.documentId,
+          revision: recovered.revision,
+          stateVersion: 0,
+          openRequestId: 0,
+          path: recovered.path,
+          title: recovered.title,
+          content: recovered.content,
+          dirty: recovered.dirty,
+          updatedAt: recovered.updatedAt,
+        }
+  }
+
+  snapshot(): DraftSnapshot {
+    return { ...this.current }
+  }
+
+  recovery(): RecoveryDraft {
+    const { documentId, revision, path, title, content, dirty, updatedAt } = this.current
+    return { version: 1, documentId, revision, path, title, content, dirty, updatedAt }
+  }
+
+  show(): DraftSnapshot {
+    this.current = {
+      ...this.current,
+      stateVersion: this.current.stateVersion + 1,
+      openRequestId: this.current.openRequestId + 1,
+      updatedAt: this.now(),
+    }
+    return this.snapshot()
+  }
+
+  newDocument(input: { readonly content: string }): DraftMutation {
+    return this.replaceDocument(null, input.content, true)
+  }
+
+  openDocument(input: { readonly path: string; readonly content: string }): DraftMutation {
+    return this.replaceDocument(input.path, input.content, false)
+  }
+
+  update(input: UpdateDraftInput): DraftMutation {
+    if (input.documentId !== this.current.documentId) return this.refused('stale-document')
+    if (input.expectedRevision !== this.current.revision) return this.refused('stale-revision')
+    if (!this.fits(input.content)) return this.refused('too-large')
+    if (input.content === this.current.content) return { ok: true, snapshot: this.snapshot() }
+    this.current = {
+      ...this.current,
+      content: input.content,
+      revision: this.current.revision + 1,
+      stateVersion: this.current.stateVersion + 1,
+      dirty: true,
+      updatedAt: this.now(),
+    }
+    return { ok: true, snapshot: this.snapshot() }
+  }
+
+  markSaved(input: { readonly expectedRevision: number; readonly path: string }): DraftMutation {
+    if (input.expectedRevision !== this.current.revision) return this.refused('stale-revision')
+    this.current = {
+      ...this.current,
+      path: input.path,
+      title: titleOf(input.path),
+      dirty: false,
+      stateVersion: this.current.stateVersion + 1,
+      updatedAt: this.now(),
+    }
+    return { ok: true, snapshot: this.snapshot() }
+  }
+
+  private replaceDocument(path: string | null, content: string, dirty: boolean): DraftMutation {
+    if (!this.fits(content)) return this.refused('too-large')
+    this.current = {
+      documentId: this.createId(),
+      revision: this.current.revision + 1,
+      stateVersion: this.current.stateVersion + 1,
+      openRequestId: this.current.openRequestId + 1,
+      path,
+      title: titleOf(path),
+      content,
+      dirty,
+      updatedAt: this.now(),
+    }
+    return { ok: true, snapshot: this.snapshot() }
+  }
+
+  private fits(content: string): boolean {
+    return Buffer.byteLength(content, 'utf8') <= this.maxContentBytes
+  }
+
+  private refused(reason: 'stale-document' | 'stale-revision' | 'too-large'): DraftMutation {
+    return { ok: false, reason, snapshot: this.snapshot() }
+  }
+}
