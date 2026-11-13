@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { StudioController } from './controller.ts'
 import { SourceEditor } from './SourceEditor.tsx'
+import { WysiwygEditor } from './WysiwygEditor.tsx'
 
 export interface MarkdownStudioTabProps {
   readonly controller: StudioController
@@ -52,7 +53,7 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
       <div className="markdownStudioEditor" role="tabpanel">
         {mode === 'source'
           ? <SourceEditor value={content} onChange={change} />
-          : <div className="markdownStudioPreparing">所见即所得编辑器正在准备中…</div>}
+          : <WysiwygEditor value={content} onChange={change} />}
       </div>
     </section>
   )

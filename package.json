@@ -11,5 +11,10 @@
   "devDependencies": {
     "@types/node": "22.15.30",
     "vitest": "3.2.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "prosemirror-model": "1.24.1"
+    }
   }
 }
