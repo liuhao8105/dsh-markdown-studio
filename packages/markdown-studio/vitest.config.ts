@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ['packages/markdown-studio/tests/**/*.spec.ts', 'packages/markdown-studio/tests/**/*.spec.tsx'],
     environment: 'node',
+    setupFiles: ['packages/markdown-studio/tests/setup.ts'],
     restoreMocks: true,
   },
 })

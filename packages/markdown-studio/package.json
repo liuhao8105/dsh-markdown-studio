@@ -48,6 +48,7 @@
     "@milkdown/core": "7.15.5",
     "@milkdown/plugin-listener": "7.15.5",
     "@milkdown/preset-commonmark": "7.15.5",
+    "codemirror": "6.0.2",
     "zod": "4.6.6"
   },
   "peerDependencies": {
