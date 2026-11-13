@@ -21,18 +21,23 @@ function StudioBody({ controller }: { readonly controller: StudioController }) {
 }
 
 interface ClientRemoteFace {
-  readonly markdownStudio: StudioRemoteNamespace
   $mount(contribution: typeof TYPERT_REMOTE): Promise<() => Promise<void>>
 }
 
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const remote = ctx.remote as unknown as ClientRemoteFace
   const disposeRemote = await remote.$mount(TYPERT_REMOTE)
-  const disposeStyles = installStyles()
-  const controller = new StudioController(remote.markdownStudio, {
+  const markdownStudio = ctx.get('remote.markdownStudio') as StudioRemoteNamespace | undefined
+  if (markdownStudio === undefined) {
+    await disposeRemote()
+    throw new Error('markdown-studio Remote namespace did not activate after mount')
+  }
+
+  const disposeStyles = ctx.effect(() => installStyles(), 'markdown-studio: styles')
+  const controller = new StudioController(markdownStudio, {
     open: () => ctx.sidebarRight.openTab('markdown-studio'),
   })
-  const disposeTab = ctx.sidebarRightTabs.register({
+  const disposeTab = ctx.effect(() => ctx.sidebarRightTabs.register({
     id: MARKDOWN_STUDIO_ID,
     kind: 'markdown-studio',
     title: () => 'Markdown 写作器',
@@ -43,17 +48,20 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       title: () => 'Markdown 写作器',
       description: () => '让 Harness 打开或新建 Markdown 草稿',
     }],
-  })
-  const disposeSlot = ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
+  }), 'markdown-studio: tab type')
+  const disposeSlot = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID },
     () => <StudioBody controller={controller} />,
-  ))
-  controller.start()
+  )), 'markdown-studio: tab body')
+  const disposeController = ctx.effect(() => {
+    controller.start()
+    return () => controller.stop()
+  }, 'markdown-studio: controller')
   return async () => {
-    controller.stop()
-    disposeSlot()
-    disposeTab()
-    disposeStyles()
+    await disposeController()
+    await disposeSlot()
+    await disposeTab()
+    await disposeStyles()
     await disposeRemote()
   }
 }
