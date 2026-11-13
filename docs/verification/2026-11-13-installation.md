@@ -6,7 +6,7 @@
 
 - 插件：`@wall/dsh-markdown-studio@0.2.2-rc.2`
 - Harness：`0.2.2-rc.2`
-- 安装包 SHA-256：`e0a26e3a962da6a04ee75511d039a0f592322ed6a29981e8f0a056ff07bf9097`
+- 安装包 SHA-256：`776fc959aaaea9248c3167d3eb1eeb060ed79c6a59e8fc6c614e91989d413d69`
 - 安装方式：Harness 官方插件管理器，本地目录安装
 - 跨版本豁免：未使用
 
