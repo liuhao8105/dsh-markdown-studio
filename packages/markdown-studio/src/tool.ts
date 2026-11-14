@@ -7,6 +7,7 @@ export type StudioAction = 'show' | 'new' | 'open' | 'prepare_save' | 'mark_save
 export interface StudioActionArgs {
   readonly action: string
   readonly file_path?: string
+  readonly title?: string
   readonly content?: string
   readonly expected_revision?: number
 }
@@ -21,6 +22,7 @@ export interface StudioActionResult {
   readonly path: string | null
   readonly title: string
   readonly dirty: boolean
+  readonly draftKey?: string
   readonly reason?: string
   readonly content?: string
   readonly instruction?: string
@@ -61,11 +63,18 @@ export function dispatchStudioAction(state: DraftState, args: StudioActionArgs):
     case 'show':
       return resultOf('show', state.show())
     case 'new':
-      return mutationResult('new', state.newDocument({ content: args.content ?? '' }))
+      return mutationResult('new', state.newDocument({
+        content: args.content ?? '',
+        ...(args.title === undefined ? {} : { title: args.title }),
+      }))
     case 'open': {
       const path = nonBlankPath(args.file_path)
       if (typeof args.content !== 'string') throw new StudioActionError('open 需要 content')
-      return mutationResult('open', state.openDocument({ path, content: args.content }))
+      return mutationResult('open', state.openDocument({
+        path,
+        content: args.content,
+        ...(args.title === undefined ? {} : { title: args.title }),
+      }))
     }
     case 'prepare_save': {
       const snapshot = state.snapshot()
@@ -96,7 +105,7 @@ export function createMarkdownStudioTool(
 ) {
   return defineTool({
     name: 'markdown_studio',
-    description: '控制右侧栏 Markdown 写作器。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存：先调用 prepare_save 取得正文和 revision，再用 write 写入；write 成功后调用 mark_saved。此工具本身不读写用户文件。',
+    description: '控制右侧栏 Markdown 写作器。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存：先调用 prepare_save 取得正文和 revision，再用 write 写入；write 成功后调用 mark_saved。此工具本身不读写用户文件。',
     parameters: {
       action: {
         type: 'string',
@@ -105,6 +114,7 @@ export function createMarkdownStudioTool(
         description: '要执行的写作器动作。',
       },
       file_path: { type: 'string', description: 'open 或 mark_saved 使用的文件路径。' },
+      title: { type: 'string', description: 'new/open 可选；用户在对话中明确指定的文章标题。' },
       content: { type: 'string', description: 'open/new 使用的完整 Markdown 正文。' },
       expected_revision: { type: 'number', description: 'mark_saved 使用的 prepare_save 修订号。' },
     },
@@ -122,6 +132,7 @@ export function createMarkdownStudioTool(
           path: { required: true, oneOf: [{ type: 'string' }, { type: 'null' }] },
           title: { type: 'string', required: true },
           dirty: { type: 'boolean', required: true },
+          draftKey: { type: 'string' },
           reason: { type: 'string' },
           content: { type: 'string' },
           instruction: { type: 'string' },

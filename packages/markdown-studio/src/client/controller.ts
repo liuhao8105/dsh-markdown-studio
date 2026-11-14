@@ -1,11 +1,14 @@
-import type { DraftMutation, UpdateDraftInput } from '../contracts.ts'
+import type { DraftMutation, KeyedDraftInput, KeyedUpdateDraftInput, StudioOpenRequest } from '../contracts.ts'
 import type { StudioRemoteSnapshot } from '../index.ts'
 
 type RemoteResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown }
 
 export interface StudioRemoteNamespace {
-  snapshot(): Promise<RemoteResult<StudioRemoteSnapshot>>
-  update(input: UpdateDraftInput): Promise<RemoteResult<DraftMutation & { readonly diagnostic?: string }>>
+  snapshot(input: KeyedDraftInput): Promise<RemoteResult<StudioRemoteSnapshot>>
+  update(input: KeyedUpdateDraftInput): Promise<RemoteResult<DraftMutation & { readonly diagnostic?: string }>>
+  activate(input: KeyedDraftInput): Promise<RemoteResult<StudioRemoteSnapshot>>
+  release(input: KeyedDraftInput): Promise<RemoteResult<KeyedDraftInput>>
+  openRequest(): Promise<RemoteResult<StudioOpenRequest>>
 }
 
 export interface ControllerView {
@@ -13,8 +16,7 @@ export interface ControllerView {
   readonly error: string | null
 }
 
-export interface StudioControllerOptions {
-  readonly open: () => void | Promise<void>
+export interface PollOptions {
   readonly pollMs?: number
   readonly maxBackoffMs?: number
 }
@@ -34,12 +36,12 @@ export class StudioController {
   private generation = 0
   private timer: ReturnType<typeof setTimeout> | undefined
   private backoffMs: number
-  private lastOpenRequestId = 0
   private editQueue: Promise<void> = Promise.resolve()
 
   constructor(
-    private readonly remote: StudioRemoteNamespace,
-    private readonly options: StudioControllerOptions,
+    private readonly remote: Pick<StudioRemoteNamespace, 'snapshot' | 'update'> & Partial<Pick<StudioRemoteNamespace, 'activate' | 'release'>>,
+    private readonly draftKey: string,
+    private readonly options: PollOptions = {},
   ) {
     this.pollMs = options.pollMs ?? 750
     this.maxBackoffMs = options.maxBackoffMs ?? 6000
@@ -73,6 +75,7 @@ export class StudioController {
       if (draft === null) throw new Error('写作器尚未载入草稿')
       if (draft.content === content) return
       const response = await this.remote.update({
+        draftKey: this.draftKey,
         documentId: draft.documentId,
         expectedRevision: draft.revision,
         content,
@@ -97,15 +100,11 @@ export class StudioController {
     if (!this.isCurrent(generation)) return
     let delay = this.pollMs
     try {
-      const response = await this.remote.snapshot()
+      const response = await this.remote.snapshot({ draftKey: this.draftKey })
       if (!this.isCurrent(generation)) return
       if (!response.ok) throw response.error
       const draft = response.value
       this.setView({ draft, error: null })
-      if (draft.openRequestId > this.lastOpenRequestId) {
-        this.lastOpenRequestId = draft.openRequestId
-        await this.options.open()
-      }
       this.backoffMs = this.pollMs
     } catch (error) {
       if (!this.isCurrent(generation)) return
@@ -117,6 +116,19 @@ export class StudioController {
     this.timer = setTimeout(() => { void this.poll(generation) }, delay)
   }
 
+  async activate(): Promise<void> {
+    if (this.remote.activate === undefined) return
+    const response = await this.remote.activate({ draftKey: this.draftKey })
+    if (!response.ok) throw new Error(messageOf(response.error))
+    this.setView({ draft: response.value, error: null })
+  }
+
+  async release(): Promise<void> {
+    if (this.remote.release === undefined) return
+    const response = await this.remote.release({ draftKey: this.draftKey })
+    if (!response.ok) throw new Error(messageOf(response.error))
+  }
+
   private isCurrent(generation: number): boolean {
     return this.running && generation === this.generation
   }
@@ -124,5 +136,67 @@ export class StudioController {
   private setView(view: ControllerView): void {
     this.view = view
     for (const listener of this.listeners) listener()
+  }
+}
+
+export interface OpenCoordinatorOptions extends PollOptions {
+  readonly open: (draftKey: string) => void | Promise<void>
+}
+
+export class OpenCoordinator {
+  private running = false
+  private generation = 0
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private backoffMs: number
+  private lastSerial = 0
+  private readonly pollMs: number
+  private readonly maxBackoffMs: number
+
+  constructor(
+    private readonly remote: Pick<StudioRemoteNamespace, 'openRequest'>,
+    private readonly options: OpenCoordinatorOptions,
+  ) {
+    this.pollMs = options.pollMs ?? 750
+    this.maxBackoffMs = options.maxBackoffMs ?? 6000
+    this.backoffMs = this.pollMs
+  }
+
+  start(): void {
+    if (this.running) return
+    this.running = true
+    const generation = ++this.generation
+    void this.poll(generation)
+  }
+
+  stop(): void {
+    this.running = false
+    this.generation += 1
+    if (this.timer !== undefined) clearTimeout(this.timer)
+    this.timer = undefined
+  }
+
+  private async poll(generation: number): Promise<void> {
+    if (!this.isCurrent(generation)) return
+    let delay = this.pollMs
+    try {
+      const response = await this.remote.openRequest()
+      if (!this.isCurrent(generation)) return
+      if (!response.ok) throw response.error
+      if (response.value.draftKey !== null && response.value.serial > this.lastSerial) {
+        this.lastSerial = response.value.serial
+        await this.options.open(response.value.draftKey)
+      }
+      this.backoffMs = this.pollMs
+    } catch {
+      if (!this.isCurrent(generation)) return
+      this.backoffMs = Math.min(this.backoffMs * 2, this.maxBackoffMs)
+      delay = this.backoffMs
+    }
+    if (!this.isCurrent(generation)) return
+    this.timer = setTimeout(() => { void this.poll(generation) }, delay)
+  }
+
+  private isCurrent(generation: number): boolean {
+    return this.running && generation === this.generation
   }
 }

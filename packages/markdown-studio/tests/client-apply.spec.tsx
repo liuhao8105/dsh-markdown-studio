@@ -22,8 +22,10 @@ describe('client plugin apply', () => {
     const disposeRemote = vi.fn().mockResolvedValue(undefined)
     const disposeTab = vi.fn()
     const disposeSlot = vi.fn()
+    const disposeTitleSlot = vi.fn()
+    const disposeGuideSlot = vi.fn()
     let definition: Record<string, unknown> | undefined
-    let slotRegistration: Record<string, unknown> | undefined
+    const slotRegistrations: Record<string, unknown>[] = []
     const remote = {
       $mount: vi.fn().mockResolvedValue(disposeRemote),
       markdownStudio: {
@@ -43,13 +45,23 @@ describe('client plugin apply', () => {
           if (typeof cleanup === 'function') await cleanup()
         })
       }),
-      sidebarRight: { openTab: vi.fn() },
+      sidebarRight: {
+        openTab: vi.fn(),
+        registerCloseHandler: vi.fn(() => vi.fn()),
+        openTabs: { getSnapshot: vi.fn(() => []), subscribe: vi.fn(() => vi.fn()) },
+        mounted: { getSnapshot: vi.fn(() => 'session-a'), subscribe: vi.fn(() => vi.fn()) },
+      },
       sidebarRightTabs: {
         register: vi.fn((value: Record<string, unknown>) => { definition = value; return disposeTab }),
       },
       slots: {
-        inject: vi.fn((_name: string, install: () => unknown) => { install(); return disposeSlot }),
-        register: vi.fn((value: Record<string, unknown>) => { slotRegistration = value; return vi.fn() }),
+        inject: vi.fn((name: string, install: () => unknown) => {
+          install()
+          return name === 'sidebar.right.pane.tab.title'
+            ? disposeTitleSlot
+            : name === 'sidebar.right.tab.guide' ? disposeGuideSlot : disposeSlot
+        }),
+        register: vi.fn((value: Record<string, unknown>) => { slotRegistrations.push(value); return vi.fn() }),
       },
     }
 
@@ -57,11 +69,20 @@ describe('client plugin apply', () => {
 
     expect(remote.$mount).toHaveBeenCalledWith(TYPERT_REMOTE)
     expect(ctx.get).toHaveBeenCalledWith('remote.markdownStudio')
-    expect(definition).toMatchObject({ id: MARKDOWN_STUDIO_ID, kind: 'markdown-studio', keepMounted: true })
-    expect(slotRegistration).toMatchObject({ name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID })
+    expect(definition).toMatchObject({ id: MARKDOWN_STUDIO_ID, kind: 'markdown-studio', multiple: true, keepMounted: true })
+    expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID })
+    expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID })
+    expect(slotRegistrations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ name: 'sidebar.right.tab.guide', select: expect.any(Function) }),
+    ]))
+    expect(definition?.title).toBeTypeOf('function')
+    const guide = definition?.guide as Array<{ description: () => string }> | undefined
+    expect(guide?.[0]?.description()).toBe('写作器')
 
     await dispose()
     expect(disposeSlot).toHaveBeenCalledOnce()
+    expect(disposeTitleSlot).toHaveBeenCalledOnce()
+    expect(disposeGuideSlot).toHaveBeenCalledOnce()
     expect(disposeTab).toHaveBeenCalledOnce()
     expect(disposeRemote).toHaveBeenCalledOnce()
   })

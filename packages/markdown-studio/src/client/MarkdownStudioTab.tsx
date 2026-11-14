@@ -39,15 +39,31 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
     <section className="markdownStudioRoot" aria-label="Markdown 写作器">
       <header className="markdownStudioToolbar">
         <div className="markdownStudioTabs" role="tablist" aria-label="编辑模式">
-          <button className="markdownStudioMode" type="button" role="tab" aria-selected={mode === 'source'} onClick={() => setMode('source')}>源码</button>
-          <button className="markdownStudioMode" type="button" role="tab" aria-selected={mode === 'wysiwyg'} onClick={() => setMode('wysiwyg')}>所见即所得</button>
+          <button
+            className="markdownStudioMode"
+            type="button"
+            role="tab"
+            aria-selected={mode === 'source'}
+            aria-label="源码"
+            title="源码模式"
+            onClick={() => setMode('source')}
+          >
+            <PenLineIcon />
+          </button>
+          <button
+            className="markdownStudioMode"
+            type="button"
+            role="tab"
+            aria-selected={mode === 'wysiwyg'}
+            aria-label="所见即所得"
+            title="所见即所得"
+            onClick={() => setMode('wysiwyg')}
+          >
+            <BookOpenIcon />
+          </button>
         </div>
-        <span className="markdownStudioStatus">CommonMark</span>
+        <span className="markdownStudioStatus">Writing</span>
       </header>
-      <div className="markdownStudioMeta">
-        <span className="markdownStudioPath" title={draft.path ?? '尚未指定路径'}>{draft.path ?? '尚未指定路径'}</span>
-        <span className={draft.dirty ? 'markdownStudioDirty' : 'markdownStudioSaved'}>{draft.dirty ? '未保存' : '已同步'}</span>
-      </div>
       {view.error !== null && <div className="markdownStudioAlert" role="alert">{view.error}</div>}
       {draft.diagnostic !== undefined && <div className="markdownStudioAlert" role="alert">{draft.diagnostic}</div>}
       <div className="markdownStudioEditor" role="tabpanel">
@@ -56,5 +72,23 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
           : <WysiwygEditor value={content} onChange={change} />}
       </div>
     </section>
+  )
+}
+
+function PenLineIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
+function BookOpenIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2Z" />
+      <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7Z" />
+    </svg>
   )
 }

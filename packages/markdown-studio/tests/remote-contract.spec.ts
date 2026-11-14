@@ -23,8 +23,11 @@ const snapshot = {
 }
 
 describe('Typert Remote contract', () => {
-  it('publishes only snapshot and guarded update methods', () => {
+  it('publishes keyed draft lifecycle and open-request methods', () => {
     expect(Object.keys(TYPERT_REMOTE.methods).sort()).toEqual([
+      'markdownStudio/activate',
+      'markdownStudio/openRequest',
+      'markdownStudio/release',
       'markdownStudio/snapshot',
       'markdownStudio/update',
     ])
@@ -33,7 +36,7 @@ describe('Typert Remote contract', () => {
   it('accepts a complete update and rejects missing, negative, or extra fields', () => {
     const input = TYPERT_REMOTE.methods['markdownStudio/update']!.input({ strict: true }).create()
 
-    expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: 2, content: 'next' } })).toBe(true)
+    expect(accepts(input, { input: { draftKey: 'tab-a', documentId: 'doc-1', expectedRevision: 2, content: 'next' } })).toBe(true)
     expect(accepts(input, { input: { documentId: 'doc-1', content: 'next' } })).toBe(false)
     expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: -1, content: 'next' } })).toBe(false)
     expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: 2, content: 'next', extra: true } })).toBe(false)

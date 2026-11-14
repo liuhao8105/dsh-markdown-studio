@@ -23,9 +23,16 @@ const snapshot = z.object({
 }).strict()
 
 const updateInput = z.object({
+  draftKey: z.string().min(1),
   documentId: z.string().min(1),
   expectedRevision: z.number().int().nonnegative(),
   content,
+}).strict()
+
+const keyedInput = z.object({ draftKey: z.string().min(1) }).strict()
+const openRequest = z.object({
+  serial: z.number().int().nonnegative(),
+  draftKey: z.string().min(1).nullable(),
 }).strict()
 
 const updateResult = z.discriminatedUnion('ok', [
@@ -49,7 +56,11 @@ const spec = {
       service: 'markdownStudio',
       description: 'Read the current bounded Markdown draft and window-open request.',
       invocation: { kind: 'direct' },
-      parameters: [],
+      parameters: [{
+        name: 'input', source: 'json',
+        codec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput),
+        strictCodec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput),
+      }],
       result: codec('@wall/dsh-markdown-studio#StudioRemoteSnapshot', () => snapshot),
     },
     'markdownStudio/update': {
@@ -63,6 +74,21 @@ const spec = {
         strictCodec: codec('@wall/dsh-markdown-studio#UpdateDraftInput', () => updateInput),
       }],
       result: codec('@wall/dsh-markdown-studio#StudioRemoteUpdateResult', () => updateResult),
+    },
+    'markdownStudio/activate': {
+      service: 'markdownStudio', description: 'Mark one writer tab as the model tool target.', invocation: { kind: 'direct' },
+      parameters: [{ name: 'input', source: 'json', codec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput), strictCodec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput) }],
+      result: codec('@wall/dsh-markdown-studio#StudioRemoteSnapshot', () => snapshot),
+    },
+    'markdownStudio/release': {
+      service: 'markdownStudio', description: 'Release one closed writer tab draft.', invocation: { kind: 'direct' },
+      parameters: [{ name: 'input', source: 'json', codec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput), strictCodec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput) }],
+      result: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput),
+    },
+    'markdownStudio/openRequest': {
+      service: 'markdownStudio', description: 'Read the latest model-requested writer tab.', invocation: { kind: 'direct' },
+      parameters: [],
+      result: codec('@wall/dsh-markdown-studio#StudioOpenRequest', () => openRequest),
     },
   },
 } as const satisfies TypertRemoteSpec

@@ -21,13 +21,14 @@ function controller(overrides: Record<string, unknown> = {}) {
 }
 
 describe('MarkdownStudioTab', () => {
-  it('shows path and unsaved state with accessible mode controls', () => {
+  it('shows accessible mode controls without path or unsaved chrome', () => {
     render(<MarkdownStudioTab controller={controller() as never} />)
 
     expect(screen.getByRole('tab', { name: '源码' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('tab', { name: '所见即所得' }).getAttribute('aria-selected')).toBe('false')
-    expect(screen.getByText('/notes/a.md')).not.toBeNull()
-    expect(screen.getByText('未保存')).not.toBeNull()
+    expect(screen.queryByText('/notes/a.md')).toBeNull()
+    expect(screen.queryByText('未保存')).toBeNull()
+    expect(screen.getByText('Writing')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /保存|选择/u })).toBeNull()
   })
 

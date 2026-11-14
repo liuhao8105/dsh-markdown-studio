@@ -2,22 +2,55 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-gateway/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type { SidebarRightTabInfo, UseSidebarRightTabInfo } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import { useEffect } from 'react'
 import { TYPERT_REMOTE } from '../remote-client.ts'
-import { StudioController } from './controller.ts'
+import { OpenCoordinator } from './controller.ts'
 import type { StudioRemoteNamespace } from './controller.ts'
+import { StudioControllerRegistry } from './controller-registry.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import { MarkdownStudioTab } from './MarkdownStudioTab.tsx'
+import { StudioTitle } from './StudioTitle.tsx'
+import { studioLabel } from './label.ts'
 import { installStyles } from './styles.ts'
+import { GuidePlusRedirect, shouldCreateWriterFromGuide } from './guide-redirect.tsx'
 
 export const MARKDOWN_STUDIO_ID = '@wall/dsh-markdown-studio'
 export const inject = ['remote', 'slots', 'sidebarRightTabs', 'sidebarRight']
 
-function StudioBody({ controller }: { readonly controller: StudioController }) {
+declare module '@deepseek-ai/dsh-client-ui-sidebar-right/client' {
+  interface SidebarRightTabParamsMap {
+    'markdown-studio': { readonly draftKey?: string }
+  }
+}
+
+function draftKeyOf(tab: SidebarRightTabInfo['tab']): string {
+  const params = tab.navigation.params as { readonly draftKey?: unknown } | undefined
+  return typeof params?.draftKey === 'string' && params.draftKey.length > 0 ? params.draftKey : tab.contentId
+}
+
+function StudioBody({ registry, useTabInfo }: {
+  readonly registry: StudioControllerRegistry
+  readonly useTabInfo: UseSidebarRightTabInfo
+}) {
+  const { tab } = useTabInfo()
+  const controller = registry.get(draftKeyOf(tab), tab.contentId)
+  useEffect(() => {
+    if (tab.visible) void controller.activate().catch(() => undefined)
+  }, [controller, tab.visible])
   return (
     <ErrorBoundary>
       <MarkdownStudioTab controller={controller} />
     </ErrorBoundary>
   )
+}
+
+function StudioTitleSlot({ registry, useTabInfo }: {
+  readonly registry: StudioControllerRegistry
+  readonly useTabInfo: UseSidebarRightTabInfo
+}) {
+  const { tab } = useTabInfo()
+  return <StudioTitle controller={registry.get(draftKeyOf(tab), tab.contentId)} />
 }
 
 interface ClientRemoteFace {
@@ -34,32 +67,61 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   }
 
   const disposeStyles = ctx.effect(() => installStyles(), 'markdown-studio: styles')
-  const controller = new StudioController(markdownStudio, {
-    open: () => ctx.sidebarRight.openTab('markdown-studio'),
+  const registry = new StudioControllerRegistry(markdownStudio)
+  const coordinator = new OpenCoordinator(markdownStudio, {
+    open: draftKey => ctx.sidebarRight.openTab('markdown-studio', { params: { draftKey } }),
   })
   const disposeTab = ctx.effect(() => ctx.sidebarRightTabs.register({
     id: MARKDOWN_STUDIO_ID,
     kind: 'markdown-studio',
-    title: () => 'Markdown 写作器',
+    title: () => studioLabel(null),
+    multiple: true,
     keepMounted: true,
     guide: [{
       id: 'markdown-studio',
       order: 40,
       title: () => 'Markdown 写作器',
-      description: () => '让 Harness 打开或新建 Markdown 草稿',
+      description: () => '写作器',
     }],
   }), 'markdown-studio: tab type')
+  const disposeTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
+    { name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID },
+    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioTitleSlot registry={registry} useTabInfo={useTabInfo} />,
+  )), 'markdown-studio: tab title')
   const disposeSlot = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID },
-    () => <StudioBody controller={controller} />,
+    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioBody registry={registry} useTabInfo={useTabInfo} />,
   )), 'markdown-studio: tab body')
+  const disposeGuide = ctx.effect(() => ctx.slots.inject('sidebar.right.tab.guide', () => ctx.slots.register(
+    {
+      name: 'sidebar.right.tab.guide',
+      select: () => {
+        const sessionId = ctx.sidebarRight.mounted.getSnapshot()
+        const active = ctx.sidebarRight.active()
+        if (sessionId === undefined || active?.kind !== 'guide') return false
+        let revision = 0
+        try {
+          revision = ctx.sidebarRight.tabDomain.occurrence(sessionId, active).navigation.getSnapshot().revision
+        } catch { /* A guide between store commit and occurrence sync is not a user-opened guide yet. */ }
+        return shouldCreateWriterFromGuide(ctx.sidebarRight.openTabs.getSnapshot(), sessionId, revision)
+      },
+    },
+    GuidePlusRedirect,
+  )), 'markdown-studio: guide plus redirect')
+  const disposeClose = ctx.effect(() => ctx.sidebarRight.registerCloseHandler(
+    'markdown-studio',
+    (_sessionId, tab) => { void registry.releaseContent(tab.contentId).catch(() => undefined) },
+  ), 'markdown-studio: closed tab cleanup')
   const disposeController = ctx.effect(() => {
-    controller.start()
-    return () => controller.stop()
-  }, 'markdown-studio: controller')
+    coordinator.start()
+    return () => { coordinator.stop(); registry.stop() }
+  }, 'markdown-studio: controllers')
   return async () => {
     await disposeController()
+    await disposeClose()
+    await disposeGuide()
     await disposeSlot()
+    await disposeTitle()
     await disposeTab()
     await disposeStyles()
     await disposeRemote()

@@ -9,7 +9,7 @@ function readJson(path: string): Record<string, unknown> {
 }
 
 describe('installable bundle contract', () => {
-  it('pins the plugin and every Harness runtime peer to 0.2.2-rc.2', () => {
+  it('pins the plugin and every Harness runtime peer to 0.2.2-rc.3', () => {
     const manifest = readJson(join(packageRoot, 'package.json')) as {
       name?: string
       version?: string
@@ -18,13 +18,13 @@ describe('installable bundle contract', () => {
     }
 
     expect(manifest.name).toBe('@wall/dsh-markdown-studio')
-    expect(manifest.version).toBe('0.2.2-rc.2')
-    expect(manifest.engines?.dsh).toBe('0.2.2-rc.2')
+    expect(manifest.version).toBe('0.2.2-rc.3')
+    expect(manifest.engines?.dsh).toBe('0.2.2-rc.3')
 
     const harnessPeers = Object.entries(manifest.peerDependencies ?? {})
       .filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
     expect(harnessPeers.length).toBeGreaterThan(0)
-    expect(harnessPeers.every(([, version]) => version === '0.2.2-rc.2')).toBe(true)
+    expect(harnessPeers.every(([, version]) => version === '0.2.2-rc.3')).toBe(true)
   })
 
   it('declares one isolated bundle row and no legacy alpha runtime', () => {

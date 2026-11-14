@@ -32,3 +32,14 @@ export interface UpdateDraftInput {
   readonly expectedRevision: number
   readonly content: string
 }
+
+export interface KeyedDraftInput {
+  readonly draftKey: string
+}
+
+export interface KeyedUpdateDraftInput extends UpdateDraftInput, KeyedDraftInput {}
+
+export interface StudioOpenRequest {
+  readonly serial: number
+  readonly draftKey: string | null
+}

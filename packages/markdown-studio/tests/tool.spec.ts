@@ -46,6 +46,19 @@ describe('markdown_studio action dispatcher', () => {
     })
   })
 
+  it('keeps a conversation title for an untitled document after saving', () => {
+    const draft = state()
+    const created = dispatchStudioAction(draft, { action: 'new', title: '对话标题', content: '' })
+    const saved = dispatchStudioAction(draft, {
+      action: 'mark_saved',
+      file_path: '/notes/file-name.md',
+      expected_revision: created.revision,
+    })
+
+    expect(created).toMatchObject({ ok: true, title: '对话标题' })
+    expect(saved).toMatchObject({ ok: true, title: '对话标题', path: '/notes/file-name.md' })
+  })
+
   it('keeps dirty when mark_saved uses a stale revision', () => {
     const draft = state()
     const created = dispatchStudioAction(draft, { action: 'new', content: 'one' })

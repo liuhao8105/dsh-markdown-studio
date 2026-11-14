@@ -13,6 +13,11 @@ function titleOf(path: string | null): string {
   return path === null ? '未命名' : basename(path) || '未命名'
 }
 
+function requestedTitle(value: string | undefined): string | undefined {
+  const title = value?.trim()
+  return title === undefined || title.length === 0 ? undefined : title
+}
+
 export class DraftState {
   private readonly maxContentBytes: number
   private readonly createId: () => string
@@ -68,12 +73,12 @@ export class DraftState {
     return this.snapshot()
   }
 
-  newDocument(input: { readonly content: string }): DraftMutation {
-    return this.replaceDocument(null, input.content, true)
+  newDocument(input: { readonly content: string; readonly title?: string }): DraftMutation {
+    return this.replaceDocument(null, input.content, true, input.title)
   }
 
-  openDocument(input: { readonly path: string; readonly content: string }): DraftMutation {
-    return this.replaceDocument(input.path, input.content, false)
+  openDocument(input: { readonly path: string; readonly content: string; readonly title?: string }): DraftMutation {
+    return this.replaceDocument(input.path, input.content, false, input.title)
   }
 
   update(input: UpdateDraftInput): DraftMutation {
@@ -94,10 +99,11 @@ export class DraftState {
 
   markSaved(input: { readonly expectedRevision: number; readonly path: string }): DraftMutation {
     if (input.expectedRevision !== this.current.revision) return this.refused('stale-revision')
+    const keepConversationTitle = this.current.path === null && this.current.title !== '未命名'
     this.current = {
       ...this.current,
       path: input.path,
-      title: titleOf(input.path),
+      title: keepConversationTitle ? this.current.title : titleOf(input.path),
       dirty: false,
       stateVersion: this.current.stateVersion + 1,
       updatedAt: this.now(),
@@ -105,7 +111,7 @@ export class DraftState {
     return { ok: true, snapshot: this.snapshot() }
   }
 
-  private replaceDocument(path: string | null, content: string, dirty: boolean): DraftMutation {
+  private replaceDocument(path: string | null, content: string, dirty: boolean, title?: string): DraftMutation {
     if (!this.fits(content)) return this.refused('too-large')
     this.current = {
       documentId: this.createId(),
@@ -113,7 +119,7 @@ export class DraftState {
       stateVersion: this.current.stateVersion + 1,
       openRequestId: this.current.openRequestId + 1,
       path,
-      title: titleOf(path),
+      title: requestedTitle(title) ?? titleOf(path),
       content,
       dirty,
       updatedAt: this.now(),
