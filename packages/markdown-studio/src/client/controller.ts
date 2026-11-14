@@ -69,16 +69,17 @@ export class StudioController {
 
   getSnapshot = (): ControllerView => this.view
 
-  edit(content: string): Promise<void> {
+  edit(input: { readonly title: string; readonly content: string }): Promise<void> {
     const task = this.editQueue.then(async () => {
       const draft = this.view.draft
       if (draft === null) throw new Error('写作器尚未载入草稿')
-      if (draft.content === content) return
+      if (draft.title === input.title && draft.content === input.content) return
       const response = await this.remote.update({
         draftKey: this.draftKey,
         documentId: draft.documentId,
         expectedRevision: draft.revision,
-        content,
+        title: input.title,
+        content: input.content,
       })
       if (!response.ok) {
         this.setView({ ...this.view, error: messageOf(response.error) })

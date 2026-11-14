@@ -34,6 +34,11 @@ describe('studioLabel', () => {
     expect(labelFor(draft({ content: '# 新标题' }))).toBe('2026-11-13 新标题')
   })
 
+  it('独立标题行优先并驱动标签更新', () => {
+    expect(labelFor(draft({ title: '标题行内容', content: '# 正文里的旧标题' }))).toBe('2026-11-13 标题行内容')
+    expect(labelFor(draft({ title: '修改后的标题', content: '# 正文里的旧标题' }))).toBe('2026-11-13 修改后的标题')
+  })
+
   it('标题自带日期时替换为当天日期，不重复', () => {
     expect(labelFor(draft({ content: '# 2026-11-12 旧日期标题' }))).toBe('2026-11-13 旧日期标题')
   })

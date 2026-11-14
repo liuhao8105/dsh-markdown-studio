@@ -13,7 +13,6 @@ import { MarkdownStudioTab } from './MarkdownStudioTab.tsx'
 import { StudioTitle } from './StudioTitle.tsx'
 import { studioLabel } from './label.ts'
 import { installStyles } from './styles.ts'
-import { GuidePlusRedirect, shouldCreateWriterFromGuide } from './guide-redirect.tsx'
 
 export const MARKDOWN_STUDIO_ID = '@wall/dsh-markdown-studio'
 export const inject = ['remote', 'slots', 'sidebarRightTabs', 'sidebarRight']
@@ -92,22 +91,6 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     { name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID },
     ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioBody registry={registry} useTabInfo={useTabInfo} />,
   )), 'markdown-studio: tab body')
-  const disposeGuide = ctx.effect(() => ctx.slots.inject('sidebar.right.tab.guide', () => ctx.slots.register(
-    {
-      name: 'sidebar.right.tab.guide',
-      select: () => {
-        const sessionId = ctx.sidebarRight.mounted.getSnapshot()
-        const active = ctx.sidebarRight.active()
-        if (sessionId === undefined || active?.kind !== 'guide') return false
-        let revision = 0
-        try {
-          revision = ctx.sidebarRight.tabDomain.occurrence(sessionId, active).navigation.getSnapshot().revision
-        } catch { /* A guide between store commit and occurrence sync is not a user-opened guide yet. */ }
-        return shouldCreateWriterFromGuide(ctx.sidebarRight.openTabs.getSnapshot(), sessionId, revision)
-      },
-    },
-    GuidePlusRedirect,
-  )), 'markdown-studio: guide plus redirect')
   const disposeClose = ctx.effect(() => ctx.sidebarRight.registerCloseHandler(
     'markdown-studio',
     (_sessionId, tab) => { void registry.releaseContent(tab.contentId).catch(() => undefined) },
@@ -119,7 +102,6 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   return async () => {
     await disposeController()
     await disposeClose()
-    await disposeGuide()
     await disposeSlot()
     await disposeTitle()
     await disposeTab()

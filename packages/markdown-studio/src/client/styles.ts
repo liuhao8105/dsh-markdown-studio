@@ -5,12 +5,15 @@ let style: HTMLStyleElement | null = null
 const CSS = `
 .markdownStudioRoot{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);font-family:var(--ds-font-family-text,system-ui,sans-serif)}
 .markdownStudioToolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-1,#fff)}
-.markdownStudioTitleBar{padding:9px 12px 0;font-size:14px;color:var(--dsw-alias-label-primary,#1b1b1c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.markdownStudioDocumentTitle{box-sizing:border-box;width:100%;flex:0 0 auto;border:0;border-radius:0;padding:14px 20px 8px;background:transparent;color:var(--dsw-alias-label-primary,#1b1b1c);font:400 var(--ds-font-size-text,14px)/1.7 var(--ds-font-family-text,system-ui,sans-serif);outline:none}
+.markdownStudioDocumentTitle::placeholder{color:var(--dsw-alias-label-tertiary,#8a8d91)}
+.markdownStudioDocumentTitle:focus{box-shadow:none}
 .markdownStudioTabs{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
 .markdownStudioMode{border:0;border-radius:6px;padding:6px 8px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--dsw-alias-label-secondary,#545557);font:inherit;cursor:pointer}
 .markdownStudioMode svg{display:block}
 .markdownStudioMode[aria-selected=true]{background:var(--dsw-alias-button-elevated-fill,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.markdownStudioTabTitle{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.markdownStudioTabTitle{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.markdownStudioTabTip{position:fixed;z-index:2147483000;max-width:420px;padding:6px 10px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#2b2c2f);color:var(--dsw-alias-label-primary,#f0f0f0);font-size:12px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:normal;word-break:break-all}
 .markdownStudioStatus{margin-left:auto;font-size:14px}
 .markdownStudioAlert{margin:8px 12px 0;padding:8px 10px;border:1px solid var(--dsw-static-red-400,#ef4444);border-radius:8px;background:var(--dsw-static-red-50,#fef2f2);color:var(--dsw-static-red-600,#b91c1c);font-size:12px}
 .markdownStudioEditor{position:relative;flex:1;min-height:0;overflow:hidden}

@@ -72,7 +72,9 @@ export function studioLabel(draft: StudioRemoteSnapshot | null, now = Date.now()
   const date = localDate(now)
   const stateTitle = draft?.title === '未命名' ? '' : draft?.title ?? ''
   const fallbackTitle = stateTitle.length > 0 ? withoutMarkdownExtension(stateTitle) : draft?.path ? pathTitle(draft.path) : ''
-  const raw = (draft === null ? null : extractTitle(draft.content)) ?? fallbackTitle
+  const raw = stateTitle.length > 0
+    ? fallbackTitle
+    : (draft === null ? null : extractTitle(draft.content)) ?? fallbackTitle
   const title = raw.replace(DATE_PREFIX, '').trim()
   return title.length === 0 ? date : `${date} ${title}`
 }

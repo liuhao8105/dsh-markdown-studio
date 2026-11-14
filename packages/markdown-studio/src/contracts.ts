@@ -30,6 +30,7 @@ export type DraftMutation =
 export interface UpdateDraftInput {
   readonly documentId: string
   readonly expectedRevision: number
+  readonly title: string
   readonly content: string
 }
 

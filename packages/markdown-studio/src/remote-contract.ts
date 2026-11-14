@@ -26,6 +26,7 @@ const updateInput = z.object({
   draftKey: z.string().min(1),
   documentId: z.string().min(1),
   expectedRevision: z.number().int().nonnegative(),
+  title: z.string().max(512),
   content,
 }).strict()
 

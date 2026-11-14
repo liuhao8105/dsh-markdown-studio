@@ -44,24 +44,28 @@ describe('StudioController', () => {
     const remote = {
       snapshot: vi.fn().mockResolvedValue({ ok: true, value: snapshot() }),
       update: vi.fn()
-        .mockResolvedValueOnce({ ok: true, value: { ok: true, snapshot: snapshot({ revision: 2, content: 'two' }) } })
-        .mockResolvedValueOnce({ ok: true, value: { ok: true, snapshot: snapshot({ revision: 3, content: 'three' }) } }),
+        .mockResolvedValueOnce({ ok: true, value: { ok: true, snapshot: snapshot({ revision: 2, title: '标题二', content: 'two' }) } })
+        .mockResolvedValueOnce({ ok: true, value: { ok: true, snapshot: snapshot({ revision: 3, title: '标题三', content: 'three' }) } }),
     }
     const controller = new StudioController(remote, 'tab-a', { pollMs: 100, maxBackoffMs: 800 })
     controller.start()
     await vi.advanceTimersByTimeAsync(0)
 
-    await Promise.all([controller.edit('two'), controller.edit('three')])
+    await Promise.all([
+      controller.edit({ title: '标题二', content: 'two' }),
+      controller.edit({ title: '标题三', content: 'three' }),
+    ])
 
     expect(remote.update).toHaveBeenNthCalledWith(1, {
       draftKey: 'tab-a',
-      documentId: 'doc-1', expectedRevision: 1, content: 'two',
+      documentId: 'doc-1', expectedRevision: 1, title: '标题二', content: 'two',
     })
     expect(remote.update).toHaveBeenNthCalledWith(2, {
       draftKey: 'tab-a',
-      documentId: 'doc-1', expectedRevision: 2, content: 'three',
+      documentId: 'doc-1', expectedRevision: 2, title: '标题三', content: 'three',
     })
     expect(controller.getSnapshot().draft?.content).toBe('three')
+    expect(controller.getSnapshot().draft?.title).toBe('标题三')
     controller.stop()
   })
 

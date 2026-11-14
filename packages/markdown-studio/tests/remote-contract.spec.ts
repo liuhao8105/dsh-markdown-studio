@@ -36,17 +36,17 @@ describe('Typert Remote contract', () => {
   it('accepts a complete update and rejects missing, negative, or extra fields', () => {
     const input = TYPERT_REMOTE.methods['markdownStudio/update']!.input({ strict: true }).create()
 
-    expect(accepts(input, { input: { draftKey: 'tab-a', documentId: 'doc-1', expectedRevision: 2, content: 'next' } })).toBe(true)
+    expect(accepts(input, { input: { draftKey: 'tab-a', documentId: 'doc-1', expectedRevision: 2, title: '标题', content: 'next' } })).toBe(true)
     expect(accepts(input, { input: { documentId: 'doc-1', content: 'next' } })).toBe(false)
-    expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: -1, content: 'next' } })).toBe(false)
-    expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: 2, content: 'next', extra: true } })).toBe(false)
+    expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: -1, title: '标题', content: 'next' } })).toBe(false)
+    expect(accepts(input, { input: { documentId: 'doc-1', expectedRevision: 2, title: '标题', content: 'next', extra: true } })).toBe(false)
   })
 
   it('rejects remote content above the five-megabyte UTF-8 limit', () => {
     const input = TYPERT_REMOTE.methods['markdownStudio/update']!.input({ strict: true }).create()
 
     const result = accepts(input, {
-      input: { documentId: 'doc-1', expectedRevision: 2, content: '墙'.repeat(1_747_627) },
+      input: { draftKey: 'tab-a', documentId: 'doc-1', expectedRevision: 2, title: '标题', content: '墙'.repeat(1_747_627) },
     })
 
     expect(result).toBe(false)

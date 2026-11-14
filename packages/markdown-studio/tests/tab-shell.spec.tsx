@@ -22,8 +22,13 @@ function controller(overrides: Record<string, unknown> = {}) {
 
 describe('MarkdownStudioTab', () => {
   it('shows accessible mode controls without path or unsaved chrome', () => {
-    render(<MarkdownStudioTab controller={controller() as never} />)
+    const { container } = render(<MarkdownStudioTab controller={controller() as never} />)
 
+    const title = screen.getByRole('textbox', { name: '标题' })
+    const editor = container.querySelector('.markdownStudioEditor')
+    expect((title as HTMLInputElement).value).toBe('a')
+    expect(editor).not.toBeNull()
+    expect(title.compareDocumentPosition(editor as Node) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0)
     expect(screen.getByRole('tab', { name: '源码' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('tab', { name: '所见即所得' }).getAttribute('aria-selected')).toBe('false')
     expect(screen.queryByText('/notes/a.md')).toBeNull()
@@ -47,7 +52,21 @@ describe('MarkdownStudioTab', () => {
     expect(fake.edit).not.toHaveBeenCalled()
     await act(async () => { await vi.advanceTimersByTimeAsync(250) })
 
-    expect(fake.edit).toHaveBeenCalledWith('edited')
+    expect(fake.edit).toHaveBeenCalledWith({ title: 'a', content: 'edited' })
+    vi.useRealTimers()
+  })
+
+  it('edits the inline title as a separate default-size row', async () => {
+    vi.useFakeTimers()
+    const fake = controller()
+    render(<MarkdownStudioTab controller={fake as never} />)
+
+    const title = screen.getByRole('textbox', { name: '标题' })
+    expect(title.className).toContain('markdownStudioDocumentTitle')
+    fireEvent.change(title, { target: { value: '新的标题' } })
+    await act(async () => { await vi.advanceTimersByTimeAsync(250) })
+
+    expect(fake.edit).toHaveBeenCalledWith({ title: '新的标题', content: '# A' })
     vi.useRealTimers()
   })
 

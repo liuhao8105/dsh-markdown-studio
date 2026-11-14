@@ -9,28 +9,57 @@ export interface MarkdownStudioTabProps {
 
 type Mode = 'source' | 'wysiwyg'
 
+function editableTitle(title: string): string {
+  return title === '未命名' ? '' : title.replace(/\.md$/i, '')
+}
+
 export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
   const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
   const draft = view.draft
   const [mode, setMode] = useState<Mode>('source')
+  const [title, setTitle] = useState(editableTitle(draft?.title ?? '未命名'))
   const [content, setContent] = useState(draft?.content ?? '')
   const commitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const pending = useRef<{ title: string; content: string } | null>(null)
+  const titleRef = useRef(title)
+  const contentRef = useRef(content)
 
   useEffect(() => {
-    if (draft !== null) setContent(draft.content)
+    if (draft === null) return
+    if (pending.current !== null) return
+    const nextTitle = editableTitle(draft.title)
+    titleRef.current = nextTitle
+    contentRef.current = draft.content
+    setTitle(nextTitle)
+    setContent(draft.content)
   }, [draft?.documentId, draft?.revision])
 
   useEffect(() => () => {
     if (commitTimer.current !== undefined) clearTimeout(commitTimer.current)
+    if (pending.current !== null) void controller.edit(pending.current).catch(() => undefined)
   }, [])
 
-  const change = (next: string): void => {
-    setContent(next)
+  const schedule = (next: { title: string; content: string }): void => {
+    pending.current = next
     if (commitTimer.current !== undefined) clearTimeout(commitTimer.current)
     commitTimer.current = setTimeout(() => {
       commitTimer.current = undefined
-      void controller.edit(next).catch(() => undefined)
+      const mutation = pending.current
+      pending.current = null
+      if (mutation !== null) void controller.edit(mutation).catch(() => undefined)
     }, 250)
+  }
+
+  const changeTitle = (next: string): void => {
+    titleRef.current = next
+    setTitle(next)
+    schedule({ title: next, content: contentRef.current })
+  }
+
+  const changeContent = (next: string): void => {
+    contentRef.current = next
+    setContent(next)
+    schedule({ title: titleRef.current, content: next })
   }
 
   if (draft === null) return <div className="markdownStudioLoading">正在载入写作器…</div>
@@ -66,10 +95,19 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
       </header>
       {view.error !== null && <div className="markdownStudioAlert" role="alert">{view.error}</div>}
       {draft.diagnostic !== undefined && <div className="markdownStudioAlert" role="alert">{draft.diagnostic}</div>}
+      <input
+        className="markdownStudioDocumentTitle"
+        type="text"
+        aria-label="标题"
+        placeholder="标题"
+        maxLength={512}
+        value={title}
+        onChange={event => changeTitle(event.currentTarget.value)}
+      />
       <div className="markdownStudioEditor" role="tabpanel">
         {mode === 'source'
-          ? <SourceEditor value={content} onChange={change} />
-          : <WysiwygEditor value={content} onChange={change} />}
+          ? <SourceEditor value={content} onChange={changeContent} />
+          : <WysiwygEditor value={content} onChange={changeContent} />}
       </div>
     </section>
   )

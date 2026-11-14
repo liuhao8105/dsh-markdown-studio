@@ -36,8 +36,8 @@ describe('MarkdownStudioRuntime', () => {
     }
     const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
 
-    const accepted = await runtime.update('tab-a', { documentId: 'recovered-doc', expectedRevision: 7, content: 'next' })
-    const stale = await runtime.update('tab-a', { documentId: 'recovered-doc', expectedRevision: 7, content: 'lost' })
+    const accepted = await runtime.update('tab-a', { documentId: 'recovered-doc', expectedRevision: 7, title: '新标题', content: 'next' })
+    const stale = await runtime.update('tab-a', { documentId: 'recovered-doc', expectedRevision: 7, title: '旧标题', content: 'lost' })
 
     expect(accepted).toMatchObject({ ok: true, snapshot: { content: 'next', revision: 8 } })
     expect(stale).toMatchObject({ ok: false, reason: 'stale-revision', snapshot: { content: 'next' } })
@@ -72,6 +72,7 @@ describe('MarkdownStudioRuntime', () => {
     await runtime.update('tab-a', {
       documentId: first.documentId,
       expectedRevision: first.revision,
+      title: '第一篇',
       content: 'first article',
     })
     const second = runtime.snapshot('tab-b')

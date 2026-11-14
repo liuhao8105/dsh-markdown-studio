@@ -38,21 +38,25 @@ describe('DraftState', () => {
     const accepted = state.update({
       documentId: opened.snapshot.documentId,
       expectedRevision: opened.snapshot.revision,
+      title: '新标题',
       content: 'after',
     })
     const staleRevision = state.update({
       documentId: opened.snapshot.documentId,
       expectedRevision: opened.snapshot.revision,
+      title: '丢失的标题',
       content: 'lost update',
     })
     const staleDocument = state.update({
       documentId: 'doc-old',
       expectedRevision: accepted.snapshot.revision,
+      title: '错误文档',
       content: 'wrong document',
     })
 
     expect(accepted.ok).toBe(true)
     expect(accepted.snapshot.content).toBe('after')
+    expect(accepted.snapshot.title).toBe('新标题')
     expect(accepted.snapshot.revision).toBe(opened.snapshot.revision + 1)
     expect(accepted.snapshot.dirty).toBe(true)
     expect(staleRevision).toMatchObject({ ok: false, reason: 'stale-revision' })
@@ -69,6 +73,7 @@ describe('DraftState', () => {
     const edit = state.update({
       documentId: draft.snapshot.documentId,
       expectedRevision: preparedRevision,
+      title: '保留标题',
       content: 'two',
     })
     const refused = state.markSaved({ expectedRevision: preparedRevision, path: '/notes/two.md' })
@@ -77,7 +82,7 @@ describe('DraftState', () => {
     expect(refused).toMatchObject({ ok: false, reason: 'stale-revision' })
     expect(refused.snapshot.dirty).toBe(true)
     expect(saved.ok).toBe(true)
-    expect(saved.snapshot).toMatchObject({ dirty: false, path: '/notes/two.md', content: 'two' })
+    expect(saved.snapshot).toMatchObject({ dirty: false, path: '/notes/two.md', title: '保留标题', content: 'two' })
   })
 
   it('refuses content beyond the UTF-8 byte cap without changing state', () => {

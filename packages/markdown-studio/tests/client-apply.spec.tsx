@@ -72,9 +72,7 @@ describe('client plugin apply', () => {
     expect(definition).toMatchObject({ id: MARKDOWN_STUDIO_ID, kind: 'markdown-studio', multiple: true, keepMounted: true })
     expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID })
     expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID })
-    expect(slotRegistrations).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: 'sidebar.right.tab.guide', select: expect.any(Function) }),
-    ]))
+    expect(slotRegistrations.find(slot => slot.name === 'sidebar.right.tab.guide')).toBeUndefined()
     expect(definition?.title).toBeTypeOf('function')
     const guide = definition?.guide as Array<{ description: () => string }> | undefined
     expect(guide?.[0]?.description()).toBe('写作器')
@@ -82,7 +80,7 @@ describe('client plugin apply', () => {
     await dispose()
     expect(disposeSlot).toHaveBeenCalledOnce()
     expect(disposeTitleSlot).toHaveBeenCalledOnce()
-    expect(disposeGuideSlot).toHaveBeenCalledOnce()
+    expect(disposeGuideSlot).not.toHaveBeenCalled()
     expect(disposeTab).toHaveBeenCalledOnce()
     expect(disposeRemote).toHaveBeenCalledOnce()
   })
