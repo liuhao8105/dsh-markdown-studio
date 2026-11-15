@@ -49,6 +49,13 @@
 - 通过普通 Node 直接导入已安装 Host 包的附加检查失败，因为 Harness 的运行时 peer 依赖由宿主注入，普通 Node 解析不到 `@deepseek-ai/dsh-typert-protocol`。该检查未修改 profile 或用户数据；生产构建哈希比对、Harness 实际激活、自动化测试和冷启动验证均已通过。
 - `pnpm peers check` 不是当前随附 pnpm 的可用命令，因此未作为交付证据；实际安装过程只报告 peer 警告，没有解析或安装失败。
 
+## Git 交付
+
+- 内部修复提交：`fbd1d78 fix: save current active writing draft`。
+- 内部验证提交：`1063b05 docs: record active save verification`，已通过 `--ff-only` 合并到内部 `main`。
+- 公开仓库仅同步源码、测试和公开说明，没有同步本机路径、备份位置、验证记录、对话或文章内容。
+- 公开仓库完成敏感信息扫描、88 项测试、类型检查和生产构建后推送；远端 `main` 为 `b4b724b3e711382568c52139f2d3f086e464b5c9`。
+
 ## 恢复方法
 
 若新包出现问题，先退出 Harness，再从备份目录恢复 `package.json.before`、`pnpm-lock.yaml.before`、`plugin.before/` 和旧 tarball；不要授予跨版本豁免。恢复草稿另有 `recovery.json.before` 可供核对。
