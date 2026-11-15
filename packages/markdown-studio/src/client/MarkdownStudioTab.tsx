@@ -34,19 +34,23 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
     setContent(draft.content)
   }, [draft?.documentId, draft?.revision])
 
-  useEffect(() => () => {
+  const flushPending = (): void => {
     if (commitTimer.current !== undefined) clearTimeout(commitTimer.current)
-    if (pending.current !== null) void controller.edit(pending.current).catch(() => undefined)
-  }, [])
+    commitTimer.current = undefined
+    const mutation = pending.current
+    pending.current = null
+    if (mutation !== null) void controller.edit(mutation).catch(() => undefined)
+  }
+
+  useEffect(() => () => {
+    flushPending()
+  }, [controller])
 
   const schedule = (next: { title: string; content: string }): void => {
     pending.current = next
     if (commitTimer.current !== undefined) clearTimeout(commitTimer.current)
     commitTimer.current = setTimeout(() => {
-      commitTimer.current = undefined
-      const mutation = pending.current
-      pending.current = null
-      if (mutation !== null) void controller.edit(mutation).catch(() => undefined)
+      flushPending()
     }, 250)
   }
 
@@ -65,7 +69,13 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
   if (draft === null) return <div className="markdownStudioLoading">正在载入写作器…</div>
 
   return (
-    <section className="markdownStudioRoot" aria-label="Markdown 写作器">
+    <section
+      className="markdownStudioRoot"
+      aria-label="Markdown 写作器"
+      onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) flushPending()
+      }}
+    >
       <header className="markdownStudioToolbar">
         <div className="markdownStudioTabs" role="tablist" aria-label="编辑模式">
           <button

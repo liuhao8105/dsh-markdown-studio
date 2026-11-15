@@ -56,6 +56,28 @@ describe('MarkdownStudioTab', () => {
     vi.useRealTimers()
   })
 
+  it('flushes the latest editor content immediately when focus leaves the writing window', () => {
+    vi.useFakeTimers()
+    const fake = controller()
+    const { container } = render(<MarkdownStudioTab controller={fake as never} />)
+    const editorElement = container.querySelector('.cm-editor')
+    const contentElement = container.querySelector('.cm-content')
+    if (!(editorElement instanceof HTMLElement)) throw new Error('CodeMirror editor not rendered')
+    if (!(contentElement instanceof HTMLElement)) throw new Error('CodeMirror content not rendered')
+    const view = EditorView.findFromDOM(editorElement)
+    if (view === null) throw new Error('CodeMirror view not found')
+
+    act(() => {
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'save this exact text' } })
+    })
+    expect(fake.edit).not.toHaveBeenCalled()
+
+    fireEvent.blur(contentElement, { relatedTarget: document.body })
+
+    expect(fake.edit).toHaveBeenCalledWith({ title: 'a', content: 'save this exact text' })
+    vi.useRealTimers()
+  })
+
   it('edits the inline title as a separate default-size row', async () => {
     vi.useFakeTimers()
     const fake = controller()
