@@ -2,7 +2,7 @@ import { ToolArgsError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { DraftMutation, DraftSnapshot } from './contracts.ts'
 import type { DraftState } from './draft-state.ts'
 
-export type StudioAction = 'show' | 'new' | 'open' | 'prepare_save' | 'mark_saved' | 'status'
+export type StudioAction = 'show' | 'new' | 'open' | 'save_current' | 'prepare_save' | 'mark_saved' | 'status'
 
 export interface StudioActionArgs {
   readonly action: string
@@ -26,6 +26,8 @@ export interface StudioActionResult {
   readonly reason?: string
   readonly content?: string
   readonly instruction?: string
+  readonly openWindow?: boolean
+  readonly requiresPath?: boolean
 }
 
 export class StudioActionError extends Error {
@@ -76,11 +78,14 @@ export function dispatchStudioAction(state: DraftState, args: StudioActionArgs):
         ...(args.title === undefined ? {} : { title: args.title }),
       }))
     }
+    case 'save_current':
     case 'prepare_save': {
       const snapshot = state.snapshot()
-      return resultOf('prepare_save', snapshot, {
+      return resultOf(args.action, snapshot, {
         content: snapshot.content,
-        instruction: '请使用 Harness 已有 write 工具写入目标路径；成功后以同一 revision 调用 mark_saved。',
+        openWindow: false,
+        requiresPath: snapshot.path === null,
+        instruction: '这是当前活动写作器的完整 Markdown 内容。保存或排版后保存都不得调用 show、new、open，不得新建写作窗口，也不得把结果另开窗口展示。用户未指定其他保存对象时，以此 content 为唯一原文；用户指定了保存路径时直接写入该路径，否则 path 非空时写回 path，二者都没有时只询问保存路径。原样写入成功后以同一 revision 调用 mark_saved；若排版改变了正文但没有同步更新当前编辑器，不得调用 mark_saved。',
       })
     }
     case 'mark_saved': {
@@ -105,13 +110,13 @@ export function createMarkdownStudioTool(
 ) {
   return defineTool({
     name: 'markdown_studio',
-    description: '控制右侧栏 Markdown 写作器。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存：先调用 prepare_save 取得正文和 revision，再用 write 写入；write 成功后调用 mark_saved。此工具本身不读写用户文件。',
+    description: '控制右侧栏 Markdown 写作器。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存默认规则：只要写作窗口已打开，用户说“保存”“保存一下”“排版后保存”等且没有明确指定其他内容时，必须调用 save_current，取得当前活动写作器的完整 Markdown 正文和 revision；禁止改用聊天消息、旧草稿或自行重建正文。保存与排版后保存只能直接写入用户指定路径或当前 path，不得调用 show/new/open，不得新建窗口或另行展示正文；两者都没有路径时只询问保存路径。原文不变且 write 成功后调用 mark_saved；排版改变正文但未同步当前编辑器时不得 mark_saved。prepare_save 是兼容旧流程的同义动作。此工具本身不读写用户文件。',
     parameters: {
       action: {
         type: 'string',
         required: true,
-        enum: ['show', 'new', 'open', 'prepare_save', 'mark_saved', 'status'],
-        description: '要执行的写作器动作。',
+        enum: ['show', 'new', 'open', 'save_current', 'prepare_save', 'mark_saved', 'status'],
+        description: '要执行的写作器动作。未指定保存对象时使用 save_current 保存当前活动写作器。',
       },
       file_path: { type: 'string', description: 'open 或 mark_saved 使用的文件路径。' },
       title: { type: 'string', description: 'new/open 可选；用户在对话中明确指定的文章标题。' },
@@ -124,7 +129,7 @@ export function createMarkdownStudioTool(
         additionalProperties: false,
         properties: {
           ok: { type: 'boolean', required: true },
-          action: { type: 'string', required: true, enum: ['show', 'new', 'open', 'prepare_save', 'mark_saved', 'status'] },
+          action: { type: 'string', required: true, enum: ['show', 'new', 'open', 'save_current', 'prepare_save', 'mark_saved', 'status'] },
           documentId: { type: 'string', required: true },
           revision: { type: 'number', required: true },
           stateVersion: { type: 'number', required: true },
@@ -136,6 +141,8 @@ export function createMarkdownStudioTool(
           reason: { type: 'string' },
           content: { type: 'string' },
           instruction: { type: 'string' },
+          openWindow: { type: 'boolean' },
+          requiresPath: { type: 'boolean' },
         },
       },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],

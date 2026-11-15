@@ -104,6 +104,53 @@ describe('MarkdownStudioRuntime', () => {
     expect(prepared).toMatchObject({ content: '# 新文章', draftKey: request.draftKey })
   })
 
+  it('returns the complete current visible draft when save has no explicit content target', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({}),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const first = runtime.snapshot('tab-a')
+    const second = runtime.snapshot('tab-b')
+    await runtime.update('tab-a', {
+      documentId: first.documentId,
+      expectedRevision: first.revision,
+      title: '第一篇',
+      content: 'first article',
+    })
+    await runtime.update('tab-b', {
+      documentId: second.documentId,
+      expectedRevision: second.revision,
+      title: '当前文章',
+      content: 'complete current editor content',
+    })
+    await runtime.activate('tab-a')
+    await runtime.activate('tab-b')
+
+    const prepared = await runtime.action({ action: 'save_current' })
+
+    expect(prepared).toMatchObject({
+      action: 'save_current',
+      title: '当前文章',
+      content: 'complete current editor content',
+      draftKey: 'tab-b',
+    })
+  })
+
+  it('does not request a new writing tab while preparing the active draft for saving', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({}),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    await runtime.action({ action: 'new', content: 'current content' })
+    const before = runtime.openRequest()
+
+    await runtime.action({ action: 'save_current' })
+
+    expect(runtime.openRequest()).toEqual(before)
+  })
+
   it('persists an activated blank tab so a closed article is not recovered again', async () => {
     const store = {
       load: vi.fn().mockResolvedValue({ draft: recovered }),

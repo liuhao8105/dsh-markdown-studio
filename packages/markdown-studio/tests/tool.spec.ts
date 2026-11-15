@@ -46,6 +46,38 @@ describe('markdown_studio action dispatcher', () => {
     })
   })
 
+  it('prepares an unsaved active draft for direct file writing without opening another window', () => {
+    const draft = state()
+    dispatchStudioAction(draft, { action: 'new', content: 'current editor body' })
+
+    const prepared = dispatchStudioAction(draft, { action: 'save_current' })
+
+    expect(prepared).toMatchObject({
+      action: 'save_current',
+      content: 'current editor body',
+      path: null,
+      openWindow: false,
+      requiresPath: true,
+    })
+  })
+
+  it('reuses the active document path when saving an opened file directly', () => {
+    const draft = state()
+    dispatchStudioAction(draft, {
+      action: 'open',
+      file_path: '/notes/current.md',
+      content: 'opened editor body',
+    })
+
+    const prepared = dispatchStudioAction(draft, { action: 'save_current' })
+
+    expect(prepared).toMatchObject({
+      path: '/notes/current.md',
+      openWindow: false,
+      requiresPath: false,
+    })
+  })
+
   it('keeps a conversation title for an untitled document after saving', () => {
     const draft = state()
     const created = dispatchStudioAction(draft, { action: 'new', title: '对话标题', content: '' })
