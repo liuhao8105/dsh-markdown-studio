@@ -1,0 +1,25 @@
+{
+  "name": "dsh-markdown-studio-workspace",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liuhao8105/dsh-markdown-studio.git"
+  },
+  "packageManager": "pnpm@10.28.1",
+  "scripts": {
+    "test": "vitest --config packages/markdown-studio/vitest.config.ts",
+    "typecheck": "pnpm --filter @wall/dsh-markdown-studio typecheck",
+    "build": "pnpm --filter @wall/dsh-markdown-studio build",
+    "pack:plugin": "pnpm --filter @wall/dsh-markdown-studio pack:plugin"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "vitest": "3.2.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "prosemirror-model": "1.24.1"
+    }
+  }
+}

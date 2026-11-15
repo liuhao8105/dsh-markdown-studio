@@ -1,0 +1,51 @@
+const STYLE_ID = '@wall/dsh-markdown-studio/styles'
+let users = 0
+let style: HTMLStyleElement | null = null
+
+const CSS = `
+.markdownStudioRoot{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);font-family:var(--ds-font-family-text,system-ui,sans-serif)}
+.markdownStudioToolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-1,#fff)}
+.markdownStudioDocumentTitle{box-sizing:border-box;width:100%;flex:0 0 auto;border:0;border-radius:0;padding:18px 20px 12px;background:transparent;color:var(--dsw-alias-label-primary,#1b1b1c);font:700 2em/1.25 var(--ds-font-family-text,system-ui,sans-serif);outline:none}
+.markdownStudioDocumentTitle::placeholder{color:var(--dsw-alias-label-tertiary,#8a8d91)}
+.markdownStudioDocumentTitle:focus{box-shadow:none}
+.markdownStudioTabs{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
+.markdownStudioMode{border:0;border-radius:6px;padding:6px 8px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--dsw-alias-label-secondary,#545557);font:inherit;cursor:pointer}
+.markdownStudioMode svg{display:block}
+.markdownStudioMode[aria-selected=true]{background:var(--dsw-alias-button-elevated-fill,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.markdownStudioTabTitle{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.markdownStudioTabTip{position:fixed;z-index:2147483000;max-width:420px;padding:6px 10px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#2b2c2f);color:var(--dsw-alias-label-primary,#f0f0f0);font-size:12px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:normal;word-break:break-all}
+.markdownStudioStatus{margin-left:auto;font-size:14px}
+.markdownStudioAlert{margin:8px 12px 0;padding:8px 10px;border:1px solid var(--dsw-static-red-400,#ef4444);border-radius:8px;background:var(--dsw-static-red-50,#fef2f2);color:var(--dsw-static-red-600,#b91c1c);font-size:12px}
+.markdownStudioEditor{position:relative;flex:1;min-height:0;overflow:hidden}
+.markdownStudioSource,.markdownStudioSource>.cm-editor{height:100%}
+.markdownStudioSource .cm-gutters{display:none!important}
+.markdownStudioSource .cm-editor{border:0!important;box-shadow:none!important}
+.markdownStudioWysiwyg{height:100%;overflow:auto;background:var(--dsw-alias-bg-layer-1,#fff)}
+.markdownStudioWysiwyg>.editor,.markdownStudioWysiwyg .ProseMirror{box-sizing:border-box;min-height:100%;padding:20px 22px;outline:none;color:var(--dsw-alias-label-primary,#1b1b1c);font:15px/1.75 var(--ds-font-family-text,system-ui,sans-serif);caret-color:var(--dsw-alias-label-primary,#1b1b1c)}
+.markdownStudioWysiwyg .ProseMirror>*:first-child{margin-top:0}
+.markdownStudioWysiwyg .ProseMirror h1,.markdownStudioWysiwyg .ProseMirror h2,.markdownStudioWysiwyg .ProseMirror h3{line-height:1.3;margin:1.35em 0 .55em;font-weight:650}
+.markdownStudioWysiwyg .ProseMirror h1{font-size:1.8em}.markdownStudioWysiwyg .ProseMirror h2{font-size:1.45em}.markdownStudioWysiwyg .ProseMirror h3{font-size:1.2em}
+.markdownStudioWysiwyg .ProseMirror p{margin:.7em 0}.markdownStudioWysiwyg .ProseMirror ul,.markdownStudioWysiwyg .ProseMirror ol{padding-left:1.6em}
+.markdownStudioWysiwyg .ProseMirror blockquote{margin:1em 0;padding:.1em 1em;border-left:3px solid var(--dsw-alias-border-l2,rgba(0,0,0,.16));color:var(--dsw-alias-label-secondary,#545557)}
+.markdownStudioWysiwyg .ProseMirror code{border-radius:4px;padding:.12em .3em;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.05));font-family:var(--ds-font-family-code,ui-monospace,monospace)}
+.markdownStudioWysiwyg .ProseMirror pre{overflow:auto;border-radius:8px;padding:12px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.05))}.markdownStudioWysiwyg .ProseMirror pre code{padding:0;background:transparent}
+.markdownStudioPreparing{height:100%;display:grid;place-items:center;color:var(--dsw-alias-label-tertiary,#7f8287)}
+.markdownStudioLoading{height:100%;display:grid;place-items:center;color:var(--dsw-alias-label-tertiary,#7f8287)}
+`
+
+export function installStyles(): () => void {
+  users += 1
+  if (style === null && typeof document !== 'undefined') {
+    style = document.createElement('style')
+    style.dataset.pluginCss = STYLE_ID
+    style.textContent = CSS
+    document.head.appendChild(style)
+  }
+  return () => {
+    users = Math.max(0, users - 1)
+    if (users === 0) {
+      style?.remove()
+      style = null
+    }
+  }
+}

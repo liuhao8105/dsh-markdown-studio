@@ -1,0 +1,6 @@
+- insert:
+    - id: markdown-studio
+      name: '@wall/dsh-markdown-studio'
+      config:
+        stateFile: !!js dshHomePath('markdown-studio/recovery.json')
+        maxContentBytes: 5242880

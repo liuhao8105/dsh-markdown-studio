@@ -1,0 +1,197 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import type { Context } from '@deepseek-ai/cordis'
+import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type { DraftMutation, KeyedDraftInput, KeyedUpdateDraftInput, DraftSnapshot, RecoveryDraft, StudioOpenRequest, UpdateDraftInput } from './contracts.ts'
+import { DraftState } from './draft-state.ts'
+import { RecoveryStore } from './persistence.ts'
+import type { RecoveryLoadResult } from './persistence.ts'
+import { createMarkdownStudioTool, dispatchStudioAction } from './tool.ts'
+import type { StudioActionArgs, StudioActionResult } from './tool.ts'
+
+export interface RecoveryPort {
+  load(): Promise<RecoveryLoadResult>
+  save(draft: RecoveryDraft): Promise<void>
+}
+
+export interface StudioRemoteSnapshot extends DraftSnapshot {
+  readonly diagnostic?: string
+}
+
+export type StudioRemoteUpdateResult = DraftMutation & { readonly diagnostic?: string }
+
+export interface MarkdownStudioRuntimeOptions {
+  readonly store: RecoveryPort
+  readonly maxContentBytes: number
+}
+
+export class MarkdownStudioRuntime {
+  private diagnostic: string | undefined
+  private readonly states = new Map<string, DraftState>()
+  private recovered: RecoveryDraft | undefined
+  private activeKey: string | undefined
+  private request: StudioOpenRequest = { serial: 0, draftKey: null }
+
+  private constructor(
+    private readonly store: RecoveryPort,
+    private readonly maxContentBytes: number,
+    diagnostic?: string,
+    recovered?: RecoveryDraft,
+  ) {
+    this.diagnostic = diagnostic
+    this.recovered = recovered
+  }
+
+  static async create(options: MarkdownStudioRuntimeOptions): Promise<MarkdownStudioRuntime> {
+    const loaded = await options.store.load()
+    return new MarkdownStudioRuntime(
+      options.store,
+      options.maxContentBytes,
+      loaded.diagnostic,
+      loaded.draft,
+    )
+  }
+
+  snapshot(draftKey: string): StudioRemoteSnapshot {
+    return this.withDiagnostic(this.stateFor(draftKey).snapshot())
+  }
+
+  async update(draftKey: string, input: UpdateDraftInput): Promise<StudioRemoteUpdateResult> {
+    const state = this.stateFor(draftKey)
+    const mutation = state.update(input)
+    if (mutation.ok) await this.persistSafely(state)
+    return { ...mutation, ...(this.diagnostic === undefined ? {} : { diagnostic: this.diagnostic }) }
+  }
+
+  async activate(draftKey: string): Promise<StudioRemoteSnapshot> {
+    this.activeKey = draftKey
+    const state = this.stateFor(draftKey)
+    await this.persistSafely(state)
+    return this.withDiagnostic(state.snapshot())
+  }
+
+  async release(draftKey: string): Promise<void> {
+    this.states.delete(draftKey)
+    if (this.activeKey === draftKey) this.activeKey = undefined
+    const fallback = this.activeKey === undefined ? this.states.values().next().value as DraftState | undefined : this.states.get(this.activeKey)
+    await this.persistSafely(fallback ?? this.createState())
+  }
+
+  openRequest(): StudioOpenRequest {
+    return this.request
+  }
+
+  async action(args: StudioActionArgs): Promise<StudioActionResult> {
+    let draftKey = this.activeKey
+    let state: DraftState
+    if (['show', 'new', 'open'].includes(args.action)) {
+      draftKey = randomUUID()
+      state = this.createState()
+      this.states.set(draftKey, state)
+      this.activeKey = draftKey
+    } else {
+      draftKey ??= randomUUID()
+      state = this.stateFor(draftKey)
+      this.activeKey = draftKey
+    }
+    const normalized = args.action === 'show' ? { action: 'new', content: '' } : args
+    const dispatched = dispatchStudioAction(state, normalized)
+    if (['show', 'new', 'open'].includes(args.action)) {
+      this.request = { serial: this.request.serial + 1, draftKey }
+    }
+    const result: StudioActionResult = {
+      ...dispatched,
+      action: args.action as StudioActionResult['action'],
+      openRequestId: this.request.serial,
+      draftKey,
+    }
+    if (result.ok && ['new', 'open', 'mark_saved'].includes(result.action)) await this.persistSafely(state)
+    return result
+  }
+
+  private stateFor(draftKey: string): DraftState {
+    const held = this.states.get(draftKey)
+    if (held !== undefined) return held
+    const state = this.createState(this.recovered)
+    this.recovered = undefined
+    this.states.set(draftKey, state)
+    return state
+  }
+
+  private createState(recovered?: RecoveryDraft): DraftState {
+    return new DraftState({ maxContentBytes: this.maxContentBytes, ...(recovered === undefined ? {} : { recovered }) })
+  }
+
+  private withDiagnostic(snapshot: DraftSnapshot): StudioRemoteSnapshot {
+    return { ...snapshot, ...(this.diagnostic === undefined ? {} : { diagnostic: this.diagnostic }) }
+  }
+
+  private async persistSafely(state: DraftState): Promise<void> {
+    try {
+      await this.store.save(state.recovery())
+      this.diagnostic = undefined
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      this.diagnostic = `恢复草稿写入失败：${message}`
+    }
+  }
+}
+
+export interface MarkdownStudioConfig {
+  readonly stateFile?: string
+  readonly maxContentBytes?: number
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    markdownStudio: MarkdownStudioHost
+  }
+}
+
+export default class MarkdownStudioHost extends TypertRemoteService {
+  static inject = ['typert', 'tools']
+  private readonly runtime: Promise<MarkdownStudioRuntime>
+
+  constructor(ctx: Context, config: MarkdownStudioConfig = {}) {
+    super(ctx, 'markdownStudio')
+    const maxContentBytes = Number.isSafeInteger(config.maxContentBytes) && (config.maxContentBytes as number) > 0
+      ? config.maxContentBytes as number
+      : 5 * 1024 * 1024
+    const stateFile = typeof config.stateFile === 'string' && config.stateFile.length > 0
+      ? config.stateFile
+      : join(homedir(), '.dsh', 'markdown-studio', 'recovery.json')
+    const store = new RecoveryStore({ file: stateFile, maxContentBytes })
+    this.runtime = MarkdownStudioRuntime.create({ store, maxContentBytes })
+    ctx.effect(() => ctx.tools.register(createMarkdownStudioTool(async args => {
+      const runtime = await this.runtime
+      return await runtime.action(args)
+    })), 'markdown-studio: model tool')
+  }
+
+  @Remote('snapshot')
+  async snapshot(input: KeyedDraftInput): Promise<StudioRemoteSnapshot> {
+    return (await this.runtime).snapshot(input.draftKey)
+  }
+
+  @Remote('update')
+  async update(input: KeyedUpdateDraftInput): Promise<StudioRemoteUpdateResult> {
+    return await (await this.runtime).update(input.draftKey, input)
+  }
+
+  @Remote('activate')
+  async activate(input: KeyedDraftInput): Promise<StudioRemoteSnapshot> {
+    return await (await this.runtime).activate(input.draftKey)
+  }
+
+  @Remote('release')
+  async release(input: KeyedDraftInput): Promise<KeyedDraftInput> {
+    await (await this.runtime).release(input.draftKey)
+    return input
+  }
+
+  @Remote('openRequest')
+  async openRequest(): Promise<StudioOpenRequest> {
+    return (await this.runtime).openRequest()
+  }
+}

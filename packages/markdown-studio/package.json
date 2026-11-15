@@ -1,0 +1,93 @@
+{
+  "name": "@wall/dsh-markdown-studio",
+  "description": "Native right-sidebar Markdown writing studio for DeepSeek Harness",
+  "version": "0.2.2-rc.3",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liuhao8105/dsh-markdown-studio.git",
+    "directory": "packages/markdown-studio"
+  },
+  "homepage": "https://github.com/liuhao8105/dsh-markdown-studio#readme",
+  "bugs": {
+    "url": "https://github.com/liuhao8105/dsh-markdown-studio/issues"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./typert": "./lib/typert.host.js",
+    "./remote": "./lib/typert.remote-client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/*.js",
+    "lib/*.js.map",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "dsh": "0.2.2-rc.3",
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-gateway",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "pack:plugin": "pnpm pack"
+  },
+  "dependencies": {
+    "@codemirror/lang-markdown": "6.3.4",
+    "@codemirror/state": "6.5.2",
+    "@codemirror/view": "6.38.6",
+    "@milkdown/core": "7.15.5",
+    "@milkdown/plugin-listener": "7.15.5",
+    "@milkdown/preset-commonmark": "7.15.5",
+    "@milkdown/utils": "7.15.5",
+    "codemirror": "6.0.2",
+    "zod": "4.6.6"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-atomic-write": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-atomic-write": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
+    "@testing-library/react": "16.3.0",
+    "@types/react": "18.3.23",
+    "@types/react-dom": "18.3.7",
+    "esbuild": "0.25.5",
+    "jsdom": "26.1.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.8.3"
+  }
+}

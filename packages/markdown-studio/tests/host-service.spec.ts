@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { RecoveryDraft } from '../src/contracts.ts'
+import { MarkdownStudioRuntime } from '../src/index.ts'
+
+const recovered: RecoveryDraft = {
+  version: 1,
+  documentId: 'recovered-doc',
+  revision: 7,
+  path: '/notes/recovered.md',
+  title: 'recovered.md',
+  content: 'recovered content',
+  dirty: true,
+  updatedAt: 100,
+}
+
+describe('MarkdownStudioRuntime', () => {
+  it('loads a recovery draft and preserves a load diagnostic without throwing', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({ draft: recovered, diagnostic: 'previous recovery warning' }),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    expect(runtime.snapshot('tab-recovered')).toMatchObject({
+      documentId: 'recovered-doc',
+      content: 'recovered content',
+      diagnostic: 'previous recovery warning',
+    })
+  })
+
+  it('persists accepted client edits but not stale edits', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({ draft: recovered }),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    const accepted = await runtime.update('tab-a', { documentId: 'recovered-doc', expectedRevision: 7, title: '新标题', content: 'next' })
+    const stale = await runtime.update('tab-a', { documentId: 'recovered-doc', expectedRevision: 7, title: '旧标题', content: 'lost' })
+
+    expect(accepted).toMatchObject({ ok: true, snapshot: { content: 'next', revision: 8 } })
+    expect(stale).toMatchObject({ ok: false, reason: 'stale-revision', snapshot: { content: 'next' } })
+    expect(store.save).toHaveBeenCalledTimes(1)
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({ content: 'next', revision: 8 }))
+  })
+
+  it('captures persistence failure as a recoverable diagnostic', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({}),
+      save: vi.fn().mockRejectedValue(new Error('disk full')),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    const result = await runtime.action({ action: 'new', content: 'kept in memory' })
+
+    expect(result).toMatchObject({ ok: true, dirty: true })
+    const request = runtime.openRequest()
+    expect(request).toMatchObject({ serial: 1 })
+    if (request.draftKey === null) throw new Error('missing draft key')
+    expect(runtime.snapshot(request.draftKey)).toMatchObject({ content: 'kept in memory', diagnostic: '恢复草稿写入失败：disk full' })
+  })
+
+  it('isolates drafts by tab key and creates a fresh blank draft after release', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({}),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    const first = runtime.snapshot('tab-a')
+    await runtime.update('tab-a', {
+      documentId: first.documentId,
+      expectedRevision: first.revision,
+      title: '第一篇',
+      content: 'first article',
+    })
+    const second = runtime.snapshot('tab-b')
+
+    expect(second.content).toBe('')
+    expect(runtime.snapshot('tab-a').content).toBe('first article')
+
+    await runtime.release('tab-a')
+    expect(runtime.snapshot('tab-c')).toMatchObject({ content: '', path: null, title: '未命名' })
+  })
+
+  it('routes model actions to a new keyed draft and later save actions to the active tab', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({}),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    const opened = await runtime.action({ action: 'new', title: '新文章', content: '# 新文章' })
+    const request = runtime.openRequest()
+
+    expect(request.serial).toBe(1)
+    expect(request.draftKey).toBe(opened.draftKey)
+    if (request.draftKey === null) throw new Error('missing draft key')
+    expect(runtime.snapshot(request.draftKey)).toMatchObject({ title: '新文章', content: '# 新文章' })
+
+    runtime.activate(request.draftKey)
+    const prepared = await runtime.action({ action: 'prepare_save' })
+    expect(prepared).toMatchObject({ content: '# 新文章', draftKey: request.draftKey })
+  })
+
+  it('persists an activated blank tab so a closed article is not recovered again', async () => {
+    const store = {
+      load: vi.fn().mockResolvedValue({ draft: recovered }),
+      save: vi.fn().mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    runtime.snapshot('old-tab')
+    await runtime.release('old-tab')
+    store.save.mockClear()
+    await runtime.activate('new-tab')
+
+    expect(store.save).toHaveBeenLastCalledWith(expect.objectContaining({ content: '', path: null, title: '未命名' }))
+  })
+})
