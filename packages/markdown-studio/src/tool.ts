@@ -10,6 +10,8 @@ export interface StudioActionArgs {
   readonly title?: string
   readonly content?: string
   readonly expected_revision?: number
+  readonly draft_key?: string
+  readonly document_id?: string
 }
 
 export interface StudioActionResult {
@@ -85,7 +87,7 @@ export function dispatchStudioAction(state: DraftState, args: StudioActionArgs):
         content: snapshot.content,
         openWindow: false,
         requiresPath: snapshot.path === null,
-        instruction: '这是当前活动写作器的完整 Markdown 内容。保存或排版后保存都不得调用 show、new、open，不得新建写作窗口，也不得把结果另开窗口展示。用户未指定其他保存对象时，以此 content 为唯一原文；用户指定了保存路径时直接写入该路径，否则 path 非空时写回 path，二者都没有时只询问保存路径。原样写入成功后以同一 revision 调用 mark_saved；若排版改变了正文但没有同步更新当前编辑器，不得调用 mark_saved。',
+        instruction: '这是当前活动写作器的完整 Markdown 内容。保存或排版后保存都不得调用 show、new、open，不得新建写作窗口，也不得把结果另开窗口展示。用户未指定其他保存对象时，以此 content 为唯一原文；用户指定了保存路径时直接写入该路径，否则 path 非空时写回 path，二者都没有时只询问保存路径。写入后读回核对，再用原 draftKey、documentId 和 revision 调用 mark_saved。若排版改变正文，把磁盘读回的完整正文作为 content 传入 mark_saved，使当前编辑器同步；若返回失败，说明已落盘但未同步。',
       })
     }
     case 'mark_saved': {
@@ -93,10 +95,16 @@ export function dispatchStudioAction(state: DraftState, args: StudioActionArgs):
       if (!Number.isSafeInteger(args.expected_revision) || (args.expected_revision as number) < 0) {
         throw new StudioActionError('mark_saved 需要 expected_revision')
       }
-      return mutationResult('mark_saved', state.markSaved({
+      if (args.content !== undefined && (!args.document_id || !args.draft_key)) {
+        throw new StudioActionError('排版保存需要原 draft_key 和 document_id')
+      }
+      const mutation = state.markSaved({
         expectedRevision: args.expected_revision as number,
         path,
-      }))
+        ...(args.document_id === undefined ? {} : { documentId: args.document_id }),
+        ...(args.content === undefined ? {} : { content: args.content }),
+      })
+      return { ...mutationResult('mark_saved', mutation), openWindow: false }
     }
     case 'status':
       return resultOf('status', state.snapshot())
@@ -110,7 +118,7 @@ export function createMarkdownStudioTool(
 ) {
   return defineTool({
     name: 'markdown_studio',
-    description: '控制右侧栏 Markdown 写作器。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存默认规则：只要写作窗口已打开，用户说“保存”“保存一下”“排版后保存”等且没有明确指定其他内容时，必须调用 save_current，取得当前活动写作器的完整 Markdown 正文和 revision；禁止改用聊天消息、旧草稿或自行重建正文。保存与排版后保存只能直接写入用户指定路径或当前 path，不得调用 show/new/open，不得新建窗口或另行展示正文；两者都没有路径时只询问保存路径。原文不变且 write 成功后调用 mark_saved；排版改变正文但未同步当前编辑器时不得 mark_saved。prepare_save 是兼容旧流程的同义动作。此工具本身不读写用户文件。',
+    description: '控制右侧栏 Markdown 写作器。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存默认规则：只要写作窗口已打开，用户说“保存”“保存一下”“排版后保存”等且没有明确指定其他内容时，必须调用 save_current，取得当前活动写作器的完整 Markdown 正文和 revision；禁止改用聊天消息、旧草稿或自行重建正文。保存与排版后保存只能直接写入用户指定路径或当前 path，不得调用 show/new/open，不得新建窗口或另行展示正文；两者都没有路径时只询问保存路径。写入并读回核对后调用 mark_saved，传入 save_current 的 draftKey、documentId 和 revision。排版改变正文时，另传磁盘读回的完整 content，成功后同一个标签会同步排版结果；若修订冲突或切换标签导致失败，报告已写入文件、未同步编辑器。prepare_save 是兼容旧流程的同义动作。此工具本身不读写用户文件。',
     parameters: {
       action: {
         type: 'string',
@@ -120,8 +128,10 @@ export function createMarkdownStudioTool(
       },
       file_path: { type: 'string', description: 'open 或 mark_saved 使用的文件路径。' },
       title: { type: 'string', description: 'new/open 可选；用户在对话中明确指定的文章标题。' },
-      content: { type: 'string', description: 'open/new 使用的完整 Markdown 正文。' },
-      expected_revision: { type: 'number', description: 'mark_saved 使用的 prepare_save 修订号。' },
+      content: { type: 'string', description: 'open/new 使用的完整 Markdown 正文；排版保存时传给 mark_saved 的已落盘完整正文。' },
+      expected_revision: { type: 'number', description: 'save_current 返回的修订号。' },
+      draft_key: { type: 'string', description: 'save_current 返回的 draftKey。' },
+      document_id: { type: 'string', description: 'save_current 返回的 documentId。' },
     },
     output: {
       schema: {

@@ -99,10 +99,15 @@ export class DraftState {
     return { ok: true, snapshot: this.snapshot() }
   }
 
-  markSaved(input: { readonly expectedRevision: number; readonly path: string }): DraftMutation {
+  markSaved(input: { readonly expectedRevision: number; readonly path: string; readonly documentId?: string; readonly content?: string }): DraftMutation {
+    if (input.documentId !== undefined && input.documentId !== this.current.documentId) return this.refused('stale-document')
     if (input.expectedRevision !== this.current.revision) return this.refused('stale-revision')
+    const content = input.content ?? this.current.content
+    if (!this.fits(content)) return this.refused('too-large')
     this.current = {
       ...this.current,
+      content,
+      revision: this.current.revision + Number(content !== this.current.content),
       path: input.path,
       title: this.current.title === '未命名' ? titleOf(input.path) : this.current.title,
       dirty: false,

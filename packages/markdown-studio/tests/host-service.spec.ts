@@ -166,3 +166,31 @@ describe('MarkdownStudioRuntime', () => {
     expect(store.save).toHaveBeenLastCalledWith(expect.objectContaining({ content: '', path: null, title: '未命名' }))
   })
 })
+
+describe('formatted save', () => {
+  it('updates the original active draft without opening a tab and refuses changed drafts', async () => {
+    const store = { load: vi.fn().mockResolvedValue({}), save: vi.fn().mockResolvedValue(undefined) }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const opened = await runtime.action({ action: 'new', title: '测试稿', content: '## 小标题\n原文' })
+    const saved = await runtime.action({ action: 'save_current' })
+    if (saved.draftKey === undefined) throw new Error("missing draft key")
+    const finish = {
+      action: 'mark_saved',
+      draft_key: saved.draftKey,
+      document_id: saved.documentId,
+      expected_revision: saved.revision,
+      content: '**小标题**\n\n原文',
+      file_path: '/notes/layout.md',
+    }
+
+    await runtime.activate('other-tab')
+    expect(await runtime.action(finish)).toMatchObject({ ok: false, reason: 'inactive-draft' })
+    await runtime.activate(saved.draftKey!)
+    expect(await runtime.action(finish)).toMatchObject({ ok: true, documentId: saved.documentId, revision: saved.revision + 1, dirty: false, openWindow: false })
+    expect(runtime.snapshot(saved.draftKey!)).toMatchObject({ title: '测试稿', content: finish.content, path: finish.file_path, dirty: false })
+    expect(runtime.openRequest().serial).toBe(opened.openRequestId)
+    expect(store.save).toHaveBeenLastCalledWith(expect.objectContaining({ content: finish.content, dirty: false }))
+    expect(await runtime.action({ ...finish, content: '旧修订的排版' })).toMatchObject({ ok: false, reason: 'stale-revision' })
+    expect(runtime.snapshot(saved.draftKey!).content).toBe(finish.content)
+  })
+})

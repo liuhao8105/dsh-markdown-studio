@@ -96,7 +96,10 @@ export class MarkdownStudioRuntime {
       this.activeKey = draftKey
     }
     const normalized = args.action === 'show' ? { action: 'new', content: '' } : args
-    const dispatched = dispatchStudioAction(state, normalized)
+    const wrongDraft = args.action === 'mark_saved' && args.draft_key !== undefined && args.draft_key !== draftKey
+    const dispatched = wrongDraft
+      ? { ...dispatchStudioAction(state, { action: 'status' }), ok: false, reason: 'inactive-draft', openWindow: false }
+      : dispatchStudioAction(state, normalized)
     if (['show', 'new', 'open'].includes(args.action)) {
       this.request = { serial: this.request.serial + 1, draftKey }
     }
