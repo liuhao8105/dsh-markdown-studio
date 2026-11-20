@@ -14,6 +14,8 @@ it('opens a full note and navigates its actual ancestors and forward trail', asy
   fireEvent.click(await screen.findByRole('button', {name: '展开 日记'}))
   fireEvent.click(await screen.findByText('今天.md'))
   expect((await screen.findByText(/第一段。/)).textContent).toBe('第一段。\n\n最后一段。')
+  expect(button('返回侧栏主页').textContent).toBe('')
+  expect(button('返回侧栏主页').querySelector('svg')).toBeTruthy()
   fireEvent.click(button('返回侧栏主页'))
   expect(openHome).toHaveBeenCalledOnce()
   expect(screen.queryByRole('navigation')).toBeNull()

@@ -5,7 +5,8 @@ let style: HTMLStyleElement | null = null
 const CSS = `
 .studioFolderList,.studioNoteText{overflow:auto;padding:0 14px 12px;min-height:0}
 .markdownStudioRoot.studioFolder{font-family:inherit}
-.markdownStudioHome{flex:none;font:inherit;white-space:nowrap;cursor:pointer}
+.markdownStudioHome{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:inherit;cursor:pointer}
+.markdownStudioHome:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .studioFolderNav,.studioFolderList{font-size:var(--dsh-content-font-size-secondary, 13px);line-height:1.5}
 .studioFolderPath,.studioFolderNav button{font:inherit}
 .studioFolderPath{min-width:0;overflow-wrap:anywhere}
