@@ -9,7 +9,10 @@ import { studioLabel } from './label.ts'
  */
 export function StudioTitle({ controller }: { readonly controller: StudioController }) {
   const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
-  const label = studioLabel(view.draft)
+  return <TabTitle label={studioLabel(view.draft)} />
+}
+
+export function TabTitle({ label }: { label: string }) {
   const anchor = useRef<HTMLSpanElement>(null)
   const [tip, setTip] = useState<{ left: number; top: number } | null>(null)
 

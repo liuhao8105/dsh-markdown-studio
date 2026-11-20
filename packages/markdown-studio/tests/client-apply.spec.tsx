@@ -82,7 +82,7 @@ describe('client plugin apply', () => {
 
     await dispose()
     expect(disposeSlot).toHaveBeenCalledTimes(2)
-    expect(disposeTitleSlot).toHaveBeenCalledOnce()
+    expect(disposeTitleSlot).toHaveBeenCalledTimes(2)
     expect(disposeGuideSlot).not.toHaveBeenCalled()
     expect(disposeTab).toHaveBeenCalledTimes(2)
     expect(disposeRemote).toHaveBeenCalledOnce()

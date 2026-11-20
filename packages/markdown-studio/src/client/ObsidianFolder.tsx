@@ -1,3 +1,4 @@
+import { usePublishVaultTitle } from './vault-title.ts'
 import { StudioNavigationButton } from './StudioNavigationButton.tsx'
 import { SidebarHomeButton } from './SidebarHomeButton.tsx'
 import { useEffect, useState } from 'react'
@@ -59,10 +60,11 @@ function Preview({ remote, path, draftScope }: Pick<TreeProps, 'remote' | 'path'
 
 interface Location { path: string; folder: boolean }
 
-export function ObsidianFolder({ remote, openHome, returnToDraft, draftScope }: { draftScope: string; remote: VaultRemote; openHome: () => void; returnToDraft: (() => void) | undefined }) {
+export function ObsidianFolder({ remote, openHome, returnToDraft, draftScope, tabId }: { tabId: string; draftScope: string; remote: VaultRemote; openHome: () => void; returnToDraft: (() => void) | undefined }) {
   const [location, setLocation] = useState<Location>({ path: '', folder: true })
   const [forward, setForward] = useState<Location[]>([])
   const { path, folder } = location
+  usePublishVaultTitle(tabId, path, folder)
   const address = path ? 'Obsidian / ' + path.split('/').join(' / ') : 'Obsidian /'
 
   function enter(nextPath: string, directory: boolean) {

@@ -11,7 +11,8 @@ import { StudioControllerRegistry } from './controller-registry.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import { MarkdownStudioTab } from './MarkdownStudioTab.tsx'
 import { ObsidianFolder, type VaultRemote } from './ObsidianFolder.tsx'
-import { StudioTitle } from './StudioTitle.tsx'
+import { useVaultTitle } from './vault-title.ts'
+import { StudioTitle, TabTitle } from './StudioTitle.tsx'
 import { studioLabel } from './label.ts'
 import { installStyles } from './styles.ts'
 
@@ -66,7 +67,7 @@ function StudioBody({ registry, useTabInfo, remote, writers }: {
       <div hidden={vault} style={{height: '100%'}}>
         <MarkdownStudioTab controller={controller} openVault={() => setVault(true)} openHome={() => tab.actions.openTab('guide')} />
       </div>
-      {vault && <ObsidianFolder remote={remote} draftScope={tab.contentId} returnToDraft={() => setVault(false)} openHome={() => tab.actions.openTab('guide')} />}
+      {vault && <ObsidianFolder tabId={tab.id} remote={remote} draftScope={tab.contentId} returnToDraft={() => setVault(false)} openHome={() => tab.actions.openTab('guide')} />}
     </ErrorBoundary>
   )
 }
@@ -76,6 +77,8 @@ function StudioTitleSlot({ registry, useTabInfo }: {
   readonly useTabInfo: UseSidebarRightTabInfo
 }) {
   const { tab } = useTabInfo()
+  const vaultTitle = useVaultTitle(tab.id)
+  if (vaultTitle !== undefined) return <TabTitle label={vaultTitle} />
   return <StudioTitle controller={registry.get(draftKeyOf(tab), tab.contentId)} />
 }
 
@@ -110,7 +113,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const disposeFolderTab = ctx.effect(() => ctx.sidebarRightTabs.register({
     id: folderId,
     kind: 'markdown-studio-obsidian-folder',
-    title: () => 'Obsidian 写作器',
+    title: () => 'Obsidian',
     keepMounted: true,
   }), 'markdown-studio: folder tab')
   const disposeFolderBody = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
@@ -127,10 +130,17 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
         writers.get(writer.tabId)?.()
         sidebar.focus(writer.tabId)
       }
-      return <ObsidianFolder draftScope={tab.contentId} returnToDraft={existingWriter(tabs, session, []) ? returnToDraft : undefined}
+      return <ObsidianFolder tabId={tab.id} draftScope={tab.contentId} returnToDraft={existingWriter(tabs, session, []) ? returnToDraft : undefined}
         remote={markdownStudio} openHome={() => tab.actions.openTab('guide')} />
     },
   )), 'markdown-studio: folder body')
+  const disposeFolderTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
+    { name: 'sidebar.right.pane.tab.title', key: folderId },
+    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => {
+      const { tab } = useTabInfo()
+      return <TabTitle label={useVaultTitle(tab.id) ?? 'Obsidian'} />
+    },
+  )), 'markdown-studio: folder title')
   const disposeTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID },
     ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioTitleSlot registry={registry} useTabInfo={useTabInfo} />,
@@ -151,6 +161,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     await disposeController()
     await disposeClose()
     await disposeSlot()
+    await disposeFolderTitle()
     await disposeFolderBody()
     await disposeFolderTab()
     await disposeTitle()
