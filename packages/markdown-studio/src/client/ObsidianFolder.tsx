@@ -59,7 +59,7 @@ function Preview({ remote, path, draftScope }: Pick<TreeProps, 'remote' | 'path'
 
 interface Location { path: string; folder: boolean }
 
-export function ObsidianFolder({ remote, openHome, newDraft, draftScope }: { draftScope: string; remote: VaultRemote; openHome: () => void; newDraft: () => void }) {
+export function ObsidianFolder({ remote, openHome, returnToDraft, draftScope }: { draftScope: string; remote: VaultRemote; openHome: () => void; returnToDraft: (() => void) | undefined }) {
   const [location, setLocation] = useState<Location>({ path: '', folder: true })
   const [forward, setForward] = useState<Location[]>([])
   const { path, folder } = location
@@ -88,7 +88,7 @@ export function ObsidianFolder({ remote, openHome, newDraft, draftScope }: { dra
       <SidebarHomeButton onClick={openHome} />
       <button type="button" onClick={up} disabled={!path} aria-label="返回上一级" title="返回上一级">←</button>
       <button type="button" onClick={down} disabled={!forward.length} aria-label="前进至下一级" title="前进至下一级">→</button>
-      <StudioNavigationButton target="draft" onClick={newDraft} />
+      {returnToDraft && <StudioNavigationButton target="draft" onClick={returnToDraft} />}
       <span className="studioFolderPath" aria-label="当前位置" title={address}>{address}</span>
     </header>
     {folder ? <nav aria-label="Obsidian 目录树" className="studioFolderList">

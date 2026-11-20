@@ -11,7 +11,7 @@ it('opens a full note and navigates its actual ancestors and forward trail', asy
     vaultSave: vi.fn(async () => ({ok: true as const, value: 'r2'})),
   }
   const openHome = vi.fn()
-  const {container} = render(<ObsidianFolder draftScope="test" newDraft={() => {}} remote={remote} openHome={openHome} />)
+  const {container} = render(<ObsidianFolder draftScope="test" returnToDraft={() => {}} remote={remote} openHome={openHome} />)
   const button = (name: string) => screen.getByRole('button', {name})
   fireEvent.click(await screen.findByRole('button', {name: '展开 日记'}))
   fireEvent.click(await screen.findByText('今天.md'))

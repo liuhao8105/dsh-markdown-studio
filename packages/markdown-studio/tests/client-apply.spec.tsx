@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apply, inject, MARKDOWN_STUDIO_ID } from '../src/client/index.tsx'
+import { apply, existingWriter, inject, MARKDOWN_STUDIO_ID } from '../src/client/index.tsx'
 import { TYPERT_REMOTE } from '../src/remote-client.ts'
 
 describe('client plugin apply', () => {
@@ -87,4 +87,15 @@ describe('client plugin apply', () => {
     expect(disposeTab).toHaveBeenCalledTimes(2)
     expect(disposeRemote).toHaveBeenCalledOnce()
   })
+})
+
+it('returns to an existing writer of the current session, preferring the last visited tab', () => {
+  const first = { tabId: 'first', sessionId: 'here', kind: 'markdown-studio' }
+  const second = { ...first, tabId: 'second' }
+  const other = { ...first, tabId: 'foreign', sessionId: 'elsewhere' }
+  const folder = { ...first, tabId: 'folder', kind: 'markdown-studio-obsidian-folder' }
+  const tabs = [first, second, other, folder]
+  expect(existingWriter(tabs, 'here', ['foreign', 'first'])).toBe(first)
+  expect(existingWriter(tabs, 'here', ['closed'])).toBe(second)
+  expect(existingWriter([other, folder], 'here', [])).toBeUndefined()
 })
