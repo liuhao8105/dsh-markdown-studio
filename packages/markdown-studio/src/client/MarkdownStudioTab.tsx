@@ -1,3 +1,4 @@
+import { StudioNavigationButton } from './StudioNavigationButton.tsx'
 import { SidebarHomeButton } from './SidebarHomeButton.tsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { StudioController } from './controller.ts'
@@ -81,7 +82,7 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
     >
       <header className="markdownStudioToolbar">
         <SidebarHomeButton onClick={() => { flushPending(); openHome() }} />
-        {openVault && <button onClick={() => { flushPending(); openVault() }}>打开 Obsidian</button>}
+        {openVault && <StudioNavigationButton target="vault" onClick={() => { flushPending(); openVault() }} />}
         <div className="markdownStudioTabs" role="tablist" aria-label="编辑模式">
           <button
             className="markdownStudioMode"

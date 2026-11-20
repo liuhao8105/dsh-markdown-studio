@@ -1,3 +1,4 @@
+import { StudioNavigationButton } from './StudioNavigationButton.tsx'
 import { SidebarHomeButton } from './SidebarHomeButton.tsx'
 import { useEffect, useState } from 'react'
 import { NoteEditor } from './NoteEditor.tsx'
@@ -87,7 +88,7 @@ export function ObsidianFolder({ remote, openHome, newDraft, draftScope }: { dra
       <SidebarHomeButton onClick={openHome} />
       <button type="button" onClick={up} disabled={!path} aria-label="返回上一级" title="返回上一级">←</button>
       <button type="button" onClick={down} disabled={!forward.length} aria-label="前进至下一级" title="前进至下一级">→</button>
-      <button onClick={newDraft}>返回写作草稿</button>
+      <StudioNavigationButton target="draft" onClick={newDraft} />
       <span className="studioFolderPath" aria-label="当前位置" title={address}>{address}</span>
     </header>
     {folder ? <nav aria-label="Obsidian 目录树" className="studioFolderList">

@@ -6,6 +6,11 @@ const CSS = `
 .studioFolderList,.studioNoteText{overflow:auto;padding:0 14px 12px;min-height:0}
 .markdownStudioRoot.studioFolder{font-family:inherit}
 .markdownStudioHome{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:transparent;color:inherit;cursor:pointer}
+.studioObsidianIcon{fill:#9974f8}
+@media(prefers-color-scheme:dark){.studioObsidianIcon{fill:#a88bfa}}
+.studioNavigationButton{position:relative}
+.studioNavigationButton::after{content:attr(aria-label);position:absolute;z-index:20;left:calc(100% + 5px);top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:5px;background:var(--dsw-alias-bg-layer-2,#333);color:var(--dsw-alias-label-primary,#fff);box-shadow:0 1px 5px #0004;font:inherit;font-size:12px;white-space:nowrap;pointer-events:none;visibility:hidden}
+.studioNavigationButton:hover::after,.studioNavigationButton:focus-visible::after{visibility:visible}
 .markdownStudioHome:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .studioFolderNav,.studioFolderList{font-size:var(--dsh-content-font-size-secondary, 13px);line-height:1.5}
 .studioFolderPath,.studioFolderNav button{font:inherit}
