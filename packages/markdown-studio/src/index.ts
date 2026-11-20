@@ -1,4 +1,4 @@
-import { currentVault, listNotes, readNote } from './vault.ts'
+import { currentVault, listNotes, readNote, openNote, saveNote } from './vault.ts'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -175,6 +175,14 @@ export default class MarkdownStudioHost extends TypertRemoteService {
 
   @Remote('vaultList')
   async vaultList(input: { path: string }) { return listNotes(await currentVault(), input.path) }
+
+  @Remote('vaultOpen')
+  async vaultOpen(input: { path: string }) { return openNote(await currentVault(), input.path) }
+
+  @Remote('vaultSave')
+  async vaultSave(input: { path: string; revision: string; identity: string; content: string }) {
+    return saveNote(await currentVault(), input)
+  }
 
   @Remote('vaultRead')
   async vaultRead(input: { path: string }) { return readNote(await currentVault(), input.path) }

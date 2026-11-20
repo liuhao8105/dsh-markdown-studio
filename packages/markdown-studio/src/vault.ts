@@ -1,7 +1,8 @@
-import { open, readFile, readdir, realpath } from 'node:fs/promises'
+import { createHash, randomUUID } from 'node:crypto'
+import { open, readFile, readdir, realpath, chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { homedir } from 'node:os'
-import { isAbsolute, join } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 
 export interface VaultEntry { name: string; folder: boolean }
 
@@ -38,4 +39,51 @@ export async function readNote(root: string, path: string) {
     if (!stat.isFile() || stat.size > 5 * 1024 * 1024) throw new Error('仅支持 5 MiB 以内的笔记。')
     return await file.readFile('utf8')
   } finally { await file.close() }
+}
+
+export interface NoteSnapshot { content: string; revision: string; identity: string }
+
+export async function openNote(root: string, path: string): Promise<NoteSnapshot> {
+  const target = await vaultPath(root, path)
+  const content = await readNote(root, path)
+  const identity = digest(target)
+  return { content, revision: digest(content), identity }
+}
+
+function digest(text: string) { return createHash('sha256').update(text).digest('hex') }
+
+const pending = new Set<string>()
+
+export async function saveNote(root: string, input: { path: string; revision: string; identity: string; content: string },
+  backupDir = join(homedir(), '.dsh', 'markdown-studio', 'note-backups')) {
+  const target = await vaultPath(root, input.path)
+  if (digest(target) !== input.identity) throw new Error('当前仓库已切换，请重新打开笔记。')
+  if (Buffer.byteLength(input.content) > 5 * 1024 * 1024) throw new Error('笔记超过 5 MiB。')
+  if (pending.has(target)) throw new Error('笔记正在保存，请稍后重试。')
+  pending.add(target)
+  const temp = join(dirname(target), '.studio-' + randomUUID())
+  try {
+    const check = async () => {
+      const original = await openNote(root, input.path)
+      if (original.revision !== input.revision) throw new Error('磁盘上的笔记已更改。请复制你的修改，重新载入后合并。')
+      return original
+    }
+    const original = await check()
+    if (original.content === input.content) return original.revision
+    await mkdir(backupDir, { recursive: true, mode: 0o700 })
+    const backup = join(backupDir, input.identity + '-' + original.revision + '.md')
+    try { await writeFile(backup, original.content, { flag: 'wx', mode: 0o600 }) }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || await readFile(backup, 'utf8') !== original.content) throw error
+    }
+    const mode = (await stat(target)).mode & 0o777
+    await writeFile(temp, input.content, { flag: 'wx', mode: 0o600 })
+    await chmod(temp, mode)
+    await check()
+    await rename(temp, target)
+    return digest(input.content)
+  } finally {
+    pending.delete(target)
+    await rm(temp, { force: true })
+  }
 }

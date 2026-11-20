@@ -1,19 +1,23 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { EditorView } from '@codemirror/view'
 import { expect, it, vi } from 'vitest'
 import { ObsidianFolder } from '../src/client/ObsidianFolder.tsx'
 
 it('opens a full note and navigates its actual ancestors and forward trail', async () => {
   const remote = {
     vaultList: vi.fn(async ({path}: {path: string}) => ({ ok: true as const, value: path ? [{ name: '今天.md', folder: false }] : [{ name: '日记', folder: true }] })),
-    vaultRead: vi.fn(async () => ({ok: true as const, value: '第一段。\n\n最后一段。'})),
+    vaultOpen: vi.fn(async () => ({ok: true as const, value: {content: '第一段。\n\n最后一段。', revision: 'r1', identity: 'note1'}})),
+    vaultSave: vi.fn(async () => ({ok: true as const, value: 'r2'})),
   }
   const openHome = vi.fn()
-  render(<ObsidianFolder remote={remote} openHome={openHome} />)
+  const {container} = render(<ObsidianFolder draftScope="test" newDraft={() => {}} remote={remote} openHome={openHome} />)
   const button = (name: string) => screen.getByRole('button', {name})
   fireEvent.click(await screen.findByRole('button', {name: '展开 日记'}))
   fireEvent.click(await screen.findByText('今天.md'))
-  expect((await screen.findByText(/第一段。/)).textContent).toBe('第一段。\n\n最后一段。')
+  await screen.findByText('第一段。')
+  const editor = EditorView.findFromDOM(container.querySelector('.cm-content')!)!
+  act(() => editor.dispatch({changes: {from: 0, insert: '改稿'}}))
   expect(button('返回侧栏主页').textContent).toBe('')
   expect(button('返回侧栏主页').querySelector('svg')).toBeTruthy()
   fireEvent.click(button('返回侧栏主页'))
@@ -27,7 +31,10 @@ it('opens a full note and navigates its actual ancestors and forward trail', asy
   expect(button('返回上一级').hasAttribute('disabled')).toBe(true)
   fireEvent.click(button('前进至下一级'))
   fireEvent.click(button('前进至下一级'))
-  expect(await screen.findByText(/最后一段。/)).toBeTruthy()
+  expect(await screen.findByText('改稿第一段。')).toBeTruthy()
+  fireEvent.click(button('保存到 Obsidian'))
+  await screen.findByText('已同步')
+  expect(remote.vaultSave).toHaveBeenCalledWith({path: '日记/今天.md', identity: 'note1', revision: 'r1', content: '改稿第一段。\n\n最后一段。'})
   fireEvent.click(button('返回上一级'))
   fireEvent.click(button('返回上一级'))
   fireEvent.click(await screen.findByRole('button', {name: '日记'}))

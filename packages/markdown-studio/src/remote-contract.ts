@@ -50,8 +50,11 @@ function codec(typeSymbol: string, create: () => z.ZodType) {
   return { mode: 'strict' as const, typeSymbol, create }
 }
 
-function vaultMethod(name: string, result: () => z.ZodType) {
-  const input = codec('@wall/dsh-markdown-studio#VaultPath', () => z.object({ path: z.string().max(4096) }).strict())
+function vaultMethod(name: string, result: () => z.ZodType, save = false) {
+  const input = codec('@wall/dsh-markdown-studio#' + (save ? 'VaultSave' : 'VaultPath'), () => {
+    const schema = z.object({ path: z.string().max(4096) })
+    return save ? schema.extend({ revision: z.string().length(64), identity: z.string().length(64), content }).strict() : schema.strict()
+  })
   return {
     service: 'markdownStudio', description: name, invocation: { kind: 'direct' as const },
     parameters: [{ name: 'input', source: 'json' as const, codec: input, strictCodec: input }],
@@ -63,6 +66,8 @@ const spec = {
   package: '@wall/dsh-markdown-studio',
   methods: {
     'markdownStudio/vaultList': vaultMethod('VaultEntries', () => z.array(z.object({ name: z.string(), folder: z.boolean() }))),
+    'markdownStudio/vaultOpen': vaultMethod('VaultSnapshot', () => z.object({ content, revision: z.string(), identity: z.string() })),
+    'markdownStudio/vaultSave': vaultMethod('VaultRevision', () => z.string(), true),
     'markdownStudio/vaultRead': vaultMethod('VaultNote', () => content),
     'markdownStudio/snapshot': {
       service: 'markdownStudio',

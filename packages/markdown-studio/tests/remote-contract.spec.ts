@@ -31,7 +31,9 @@ describe('Typert Remote contract', () => {
       'markdownStudio/snapshot',
       'markdownStudio/update',
       'markdownStudio/vaultList',
+      'markdownStudio/vaultOpen',
       'markdownStudio/vaultRead',
+      'markdownStudio/vaultSave',
     ])
   })
 

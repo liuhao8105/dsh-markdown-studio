@@ -5,6 +5,7 @@ import { SourceEditor } from './SourceEditor.tsx'
 import { WysiwygEditor } from './WysiwygEditor.tsx'
 
 export interface MarkdownStudioTabProps {
+  readonly openVault?: () => void
   readonly openHome: () => void
   readonly controller: StudioController
 }
@@ -15,7 +16,7 @@ function editableTitle(title: string): string {
   return title === '未命名' ? '' : title.replace(/\.md$/i, '')
 }
 
-export function MarkdownStudioTab({ controller, openHome }: MarkdownStudioTabProps) {
+export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownStudioTabProps) {
   const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
   const draft = view.draft
   const [mode, setMode] = useState<Mode>('source')
@@ -80,6 +81,7 @@ export function MarkdownStudioTab({ controller, openHome }: MarkdownStudioTabPro
     >
       <header className="markdownStudioToolbar">
         <SidebarHomeButton onClick={() => { flushPending(); openHome() }} />
+        {openVault && <button onClick={() => { flushPending(); openVault() }}>打开 Obsidian</button>}
         <div className="markdownStudioTabs" role="tablist" aria-label="编辑模式">
           <button
             className="markdownStudioMode"

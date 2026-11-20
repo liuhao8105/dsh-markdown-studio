@@ -3,7 +3,7 @@ import type {} from '@deepseek-ai/dsh-api-gateway/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type { SidebarRightTabInfo, UseSidebarRightTabInfo } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { TYPERT_REMOTE } from '../remote-client.ts'
 import { OpenCoordinator } from './controller.ts'
 import type { StudioRemoteNamespace } from './controller.ts'
@@ -29,18 +29,23 @@ function draftKeyOf(tab: SidebarRightTabInfo['tab']): string {
   return typeof params?.draftKey === 'string' && params.draftKey.length > 0 ? params.draftKey : tab.contentId
 }
 
-function StudioBody({ registry, useTabInfo }: {
+function StudioBody({ registry, useTabInfo, remote }: {
+  readonly remote: VaultRemote
   readonly registry: StudioControllerRegistry
   readonly useTabInfo: UseSidebarRightTabInfo
 }) {
   const { tab } = useTabInfo()
+  const [vault, setVault] = useState(false)
   const controller = registry.get(draftKeyOf(tab), tab.contentId)
   useEffect(() => {
-    if (tab.visible) void controller.activate().catch(() => undefined)
-  }, [controller, tab.visible])
+    if (tab.visible && !vault) void controller.activate().catch(() => undefined)
+  }, [controller, tab.visible, vault])
   return (
     <ErrorBoundary>
-      <MarkdownStudioTab controller={controller} openHome={() => tab.actions.openTab('guide')} />
+      <div hidden={vault} style={{height: '100%'}}>
+        <MarkdownStudioTab controller={controller} openVault={() => setVault(true)} openHome={() => tab.actions.openTab('guide')} />
+      </div>
+      {vault && <ObsidianFolder remote={remote} draftScope={tab.contentId} newDraft={() => setVault(false)} openHome={() => tab.actions.openTab('guide')} />}
     </ErrorBoundary>
   )
 }
@@ -75,28 +80,22 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     id: MARKDOWN_STUDIO_ID,
     kind: 'markdown-studio',
     title: () => studioLabel(null),
+    guide: [{ id: 'markdown-studio', order: 40, title: () => 'Markdown 写作器', description: () => '写作器' }],
     multiple: true,
     keepMounted: true,
-    guide: [{
-      id: 'markdown-studio',
-      order: 40,
-      title: () => 'Markdown 写作器',
-      description: () => '写作器',
-    }],
   }), 'markdown-studio: tab type')
   const folderId = MARKDOWN_STUDIO_ID + '/obsidian-folder'
   const disposeFolderTab = ctx.effect(() => ctx.sidebarRightTabs.register({
     id: folderId,
     kind: 'markdown-studio-obsidian-folder',
-    title: () => 'Obsidian',
+    title: () => 'Obsidian 写作器',
     keepMounted: true,
-    guide: [{ id: 'obsidian-folder', order: 41, title: () => 'Obsidian', description: () => '浏览本地 Markdown 笔记' }],
   }), 'markdown-studio: folder tab')
   const disposeFolderBody = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: folderId },
     ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => {
       const { tab } = useTabInfo()
-      return <ObsidianFolder remote={markdownStudio} openHome={() => tab.actions.openTab('guide')} />
+      return <ObsidianFolder draftScope={tab.contentId} newDraft={() => tab.actions.openTab('markdown-studio', { params: { draftKey: crypto.randomUUID() } })} remote={markdownStudio} openHome={() => tab.actions.openTab('guide')} />
     },
   )), 'markdown-studio: folder body')
   const disposeTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
@@ -105,7 +104,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   )), 'markdown-studio: tab title')
   const disposeSlot = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID },
-    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioBody registry={registry} useTabInfo={useTabInfo} />,
+    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioBody remote={markdownStudio} registry={registry} useTabInfo={useTabInfo} />,
   )), 'markdown-studio: tab body')
   const disposeClose = ctx.effect(() => ctx.sidebarRight.registerCloseHandler(
     'markdown-studio',
