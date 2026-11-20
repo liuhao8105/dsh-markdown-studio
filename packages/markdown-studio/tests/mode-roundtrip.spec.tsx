@@ -18,7 +18,7 @@ describe('source and WYSIWYG round trip', () => {
       getSnapshot: vi.fn(() => viewState),
       edit: vi.fn().mockResolvedValue(undefined),
     }
-    const { container } = render(<MarkdownStudioTab controller={controller as never} />)
+    const { container } = render(<MarkdownStudioTab openHome={() => {}} controller={controller as never} />)
     const editorElement = container.querySelector('.cm-editor')
     if (!(editorElement instanceof HTMLElement)) throw new Error('source editor missing')
     const source = EditorView.findFromDOM(editorElement)

@@ -1,9 +1,11 @@
+import { SidebarHomeButton } from './SidebarHomeButton.tsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { StudioController } from './controller.ts'
 import { SourceEditor } from './SourceEditor.tsx'
 import { WysiwygEditor } from './WysiwygEditor.tsx'
 
 export interface MarkdownStudioTabProps {
+  readonly openHome: () => void
   readonly controller: StudioController
 }
 
@@ -13,7 +15,7 @@ function editableTitle(title: string): string {
   return title === '未命名' ? '' : title.replace(/\.md$/i, '')
 }
 
-export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
+export function MarkdownStudioTab({ controller, openHome }: MarkdownStudioTabProps) {
   const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
   const draft = view.draft
   const [mode, setMode] = useState<Mode>('source')
@@ -77,6 +79,7 @@ export function MarkdownStudioTab({ controller }: MarkdownStudioTabProps) {
       }}
     >
       <header className="markdownStudioToolbar">
+        <SidebarHomeButton onClick={() => { flushPending(); openHome() }} />
         <div className="markdownStudioTabs" role="tablist" aria-label="编辑模式">
           <button
             className="markdownStudioMode"

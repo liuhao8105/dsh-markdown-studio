@@ -22,7 +22,7 @@ function controller(overrides: Record<string, unknown> = {}) {
 
 describe('MarkdownStudioTab', () => {
   it('shows accessible mode controls without path or unsaved chrome', () => {
-    const { container } = render(<MarkdownStudioTab controller={controller() as never} />)
+    const { container } = render(<MarkdownStudioTab openHome={() => {}} controller={controller() as never} />)
 
     const title = screen.getByRole('textbox', { name: '标题' })
     const editor = container.querySelector('.markdownStudioEditor')
@@ -40,7 +40,7 @@ describe('MarkdownStudioTab', () => {
   it('sends source edits to the controller after the debounce window', async () => {
     vi.useFakeTimers()
     const fake = controller()
-    const { container } = render(<MarkdownStudioTab controller={fake as never} />)
+    const { container } = render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
     const editorElement = container.querySelector('.cm-editor')
     if (!(editorElement instanceof HTMLElement)) throw new Error('CodeMirror editor not rendered')
     const view = EditorView.findFromDOM(editorElement)
@@ -59,7 +59,7 @@ describe('MarkdownStudioTab', () => {
   it('flushes the latest editor content immediately when focus leaves the writing window', () => {
     vi.useFakeTimers()
     const fake = controller()
-    const { container } = render(<MarkdownStudioTab controller={fake as never} />)
+    const { container } = render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
     const editorElement = container.querySelector('.cm-editor')
     const contentElement = container.querySelector('.cm-content')
     if (!(editorElement instanceof HTMLElement)) throw new Error('CodeMirror editor not rendered')
@@ -81,7 +81,7 @@ describe('MarkdownStudioTab', () => {
   it('edits the inline title as a separate default-size row', async () => {
     vi.useFakeTimers()
     const fake = controller()
-    render(<MarkdownStudioTab controller={fake as never} />)
+    render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
 
     const title = screen.getByRole('textbox', { name: '标题' })
     expect(title.className).toContain('markdownStudioDocumentTitle')
@@ -94,7 +94,7 @@ describe('MarkdownStudioTab', () => {
 
   it('shows a recoverable Remote error and switches mode without losing local content', () => {
     const fake = controller({ error: '连接暂时不可用' })
-    render(<MarkdownStudioTab controller={fake as never} />)
+    render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
 
     expect(screen.getByRole('alert').textContent).toContain('连接暂时不可用')
     fireEvent.click(screen.getByRole('tab', { name: '所见即所得' }))

@@ -40,7 +40,7 @@ function StudioBody({ registry, useTabInfo }: {
   }, [controller, tab.visible])
   return (
     <ErrorBoundary>
-      <MarkdownStudioTab controller={controller} />
+      <MarkdownStudioTab controller={controller} openHome={() => tab.actions.openTab('guide')} />
     </ErrorBoundary>
   )
 }
@@ -93,7 +93,11 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     guide: [{ id: 'obsidian-folder', order: 41, title: () => 'Obsidian', description: () => '浏览本地 Markdown 笔记' }],
   }), 'markdown-studio: folder tab')
   const disposeFolderBody = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
-    { name: 'sidebar.right.pane.tab', key: folderId }, () => <ObsidianFolder remote={markdownStudio} />,
+    { name: 'sidebar.right.pane.tab', key: folderId },
+    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => {
+      const { tab } = useTabInfo()
+      return <ObsidianFolder remote={markdownStudio} openHome={() => tab.actions.openTab('guide')} />
+    },
   )), 'markdown-studio: folder body')
   const disposeTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID },

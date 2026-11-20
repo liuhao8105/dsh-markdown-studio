@@ -8,11 +8,14 @@ it('opens a full note and navigates its actual ancestors and forward trail', asy
     vaultList: vi.fn(async ({path}: {path: string}) => ({ ok: true as const, value: path ? [{ name: '今天.md', folder: false }] : [{ name: '日记', folder: true }] })),
     vaultRead: vi.fn(async () => ({ok: true as const, value: '第一段。\n\n最后一段。'})),
   }
-  render(<ObsidianFolder remote={remote} />)
+  const openHome = vi.fn()
+  render(<ObsidianFolder remote={remote} openHome={openHome} />)
   const button = (name: string) => screen.getByRole('button', {name})
   fireEvent.click(await screen.findByRole('button', {name: '展开 日记'}))
   fireEvent.click(await screen.findByText('今天.md'))
   expect((await screen.findByText(/第一段。/)).textContent).toBe('第一段。\n\n最后一段。')
+  fireEvent.click(button('返回侧栏主页'))
+  expect(openHome).toHaveBeenCalledOnce()
   expect(screen.queryByRole('navigation')).toBeNull()
   expect(screen.getByLabelText('当前位置').textContent).toBe('Obsidian / 日记 / 今天.md')
   fireEvent.click(button('返回上一级'))
