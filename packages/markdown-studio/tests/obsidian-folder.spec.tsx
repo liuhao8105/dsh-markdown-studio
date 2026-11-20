@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { EditorView } from '@codemirror/view'
 import { expect, it, vi } from 'vitest'
+import { frontmatterPrefix } from '../src/client/NoteEditor.tsx'
 import { ObsidianFolder } from '../src/client/ObsidianFolder.tsx'
 
 it('opens a full note and navigates its actual ancestors and forward trail', async () => {
@@ -40,4 +41,13 @@ it('opens a full note and navigates its actual ancestors and forward trail', asy
   fireEvent.click(await screen.findByRole('button', {name: '日记'}))
   expect(await screen.findByText('今天.md')).toBeTruthy()
   expect(button('前进至下一级').hasAttribute('disabled')).toBe(true)
+})
+
+it('keeps empty and populated YAML separate from the editable body', () => {
+  for (const header of ['---\n---\n', '\uFEFF---\r\ntags: [写作]\r\n...\r\n', '---\n---']) {
+    const body = header.endsWith('\n') ? '正文\n---\n后记' : ''
+    expect(frontmatterPrefix(header + body)).toBe(header)
+  }
+  expect(frontmatterPrefix('正文\n---\n')).toBe('')
+  expect(frontmatterPrefix('---\ntags: [写作]\n')).toBe('')
 })

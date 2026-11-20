@@ -18,6 +18,13 @@ function restore(key: string, initial: NoteSnapshot) {
   return initial
 }
 
+export function frontmatterPrefix(markdown: string) {
+  if (!/^\uFEFF?---\r?\n/.test(markdown)) return ''
+  const start = markdown.indexOf('\n') + 1
+  const end = /^(?:---|\.\.\.)(?:\r?\n|$)/m.exec(markdown.slice(start))
+  return end ? markdown.slice(0, start + end.index + end[0].length) : ''
+}
+
 export function NoteEditor({ remote, path, initial, draftScope }: {
   remote: VaultRemote; path: string; initial: NoteSnapshot; draftScope: string
 }) {
@@ -29,7 +36,7 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const visual = useRef<Editor | null>(null)
-  const front = note.content.match(/^\uFEFF?---\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)(?:\r?\n|$)/)?.[0] ?? ''
+  const front = frontmatterPrefix(note.content)
   const visualBaseline = useRef<unknown>(null)
   const dirty = note.content !== saved
   function flushVisual() {

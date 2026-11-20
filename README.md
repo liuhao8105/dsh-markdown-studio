@@ -1,5 +1,3 @@
 # Harness Markdown Studio
 
-DeepSeek Harness `0.2.2-rc.2` 的原生右侧栏 Markdown 写作插件。
-
-本仓库采用测试先行开发。安装包与安装说明将在实现和稳定性验证完成后生成。
+DeepSeek Harness 的侧栏 Markdown 写作器，可在写作窗口打开、编辑和保存本机 Obsidian 仓库中的笔记。安装与用法见 [插件说明](packages/markdown-studio/README.md)。
