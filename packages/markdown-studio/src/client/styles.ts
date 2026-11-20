@@ -9,7 +9,7 @@ const CSS = `
 .studioFolderPath,.studioFolderNav button{font:inherit}
 .studioFolderPath{min-width:0;overflow-wrap:anywhere}
 .studioFolderList ul{list-style:none;margin:0;padding:0}.studioFolderList ul ul{padding-inline-start:16px}.studioFolder .studioNoteText,.studioFolderList{flex:1}.studioFolderNav{flex:none}.studioFolderRow{display:flex;align-items:center}.studioFolderRow button:first-child{width:28px;flex:none;text-align:center}
-.studioFolderList button{display:block;width:100%;padding:6px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;overflow-wrap:anywhere;cursor:pointer}
+.studioFolderList button{display:block;width:100%;padding:6px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;font-size:14px;line-height:1.4;overflow-wrap:anywhere;cursor:pointer}
 .studioFolderList button:hover{background:var(--dsw-alias-bg-module-platform,rgba(127,127,127,.12))}
 .studioNoteText{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 
