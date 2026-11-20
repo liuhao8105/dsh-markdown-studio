@@ -4,7 +4,10 @@ let style: HTMLStyleElement | null = null
 
 const CSS = `
 .studioFolderList,.studioNoteText{overflow:auto;padding:0 14px 12px;min-height:0}
-.studioFolderPath{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.markdownStudioRoot.studioFolder{font-family:inherit}
+.studioFolderNav,.studioFolderList{font-size:var(--dsh-content-font-size-secondary, 13px);line-height:1.5}
+.studioFolderPath,.studioFolderNav button{font:inherit}
+.studioFolderPath{min-width:0;overflow-wrap:anywhere}
 .studioFolderList ul{list-style:none;margin:0;padding:0}.studioFolderList ul ul{padding-inline-start:16px}.studioFolder .studioNoteText,.studioFolderList{flex:1}.studioFolderNav{flex:none}.studioFolderRow{display:flex;align-items:center}.studioFolderRow button:first-child{width:28px;flex:none;text-align:center}
 .studioFolderList button{display:block;width:100%;padding:6px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;overflow-wrap:anywhere;cursor:pointer}
 .studioFolderList button:hover{background:var(--dsw-alias-bg-module-platform,rgba(127,127,127,.12))}
@@ -19,7 +22,7 @@ const CSS = `
 .markdownStudioMode{border:0;border-radius:6px;padding:6px 8px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--dsw-alias-label-secondary,#545557);font:inherit;cursor:pointer}
 .markdownStudioMode svg{display:block}
 .markdownStudioMode[aria-selected=true]{background:var(--dsw-alias-button-elevated-fill,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.markdownStudioTabTitle{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.markdownStudioTabTitle{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}
 .markdownStudioTabTip{position:fixed;z-index:2147483000;max-width:420px;padding:6px 10px;border-radius:8px;background:var(--dsw-alias-bg-layer-2,#2b2c2f);color:var(--dsw-alias-label-primary,#f0f0f0);font-size:12px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:normal;word-break:break-all}
 .markdownStudioStatus{margin-left:auto;font-size:14px}
 .markdownStudioAlert{margin:8px 12px 0;padding:8px 10px;border:1px solid var(--dsw-static-red-400,#ef4444);border-radius:8px;background:var(--dsw-static-red-50,#fef2f2);color:var(--dsw-static-red-600,#b91c1c);font-size:12px}
