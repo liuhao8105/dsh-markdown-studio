@@ -10,6 +10,7 @@ import type { StudioRemoteNamespace } from './controller.ts'
 import { StudioControllerRegistry } from './controller-registry.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import { MarkdownStudioTab } from './MarkdownStudioTab.tsx'
+import { ObsidianFolder } from './ObsidianFolder.tsx'
 import { StudioTitle } from './StudioTitle.tsx'
 import { studioLabel } from './label.ts'
 import { installStyles } from './styles.ts'
@@ -83,6 +84,17 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       description: () => '写作器',
     }],
   }), 'markdown-studio: tab type')
+  const folderId = MARKDOWN_STUDIO_ID + '/obsidian-folder'
+  const disposeFolderTab = ctx.effect(() => ctx.sidebarRightTabs.register({
+    id: folderId,
+    kind: 'markdown-studio-obsidian-folder',
+    title: () => 'Obsidian 文件夹',
+    keepMounted: true,
+    guide: [{ id: 'obsidian-folder', order: 41, title: () => 'Obsidian 文件夹', description: () => '浏览本地 Markdown 笔记' }],
+  }), 'markdown-studio: folder tab')
+  const disposeFolderBody = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
+    { name: 'sidebar.right.pane.tab', key: folderId }, ObsidianFolder,
+  )), 'markdown-studio: folder body')
   const disposeTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID },
     ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioTitleSlot registry={registry} useTabInfo={useTabInfo} />,
@@ -103,6 +115,8 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     await disposeController()
     await disposeClose()
     await disposeSlot()
+    await disposeFolderBody()
+    await disposeFolderTab()
     await disposeTitle()
     await disposeTab()
     await disposeStyles()

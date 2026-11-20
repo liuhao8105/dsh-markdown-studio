@@ -3,6 +3,12 @@ let users = 0
 let style: HTMLStyleElement | null = null
 
 const CSS = `
+.studioFolderList,.studioNoteText{overflow:auto;padding:0 14px 12px;min-height:0}
+.studioFolderPath{margin:8px 14px;overflow-wrap:anywhere;font-weight:600}
+.studioFolderList button{display:block;width:100%;padding:6px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;overflow-wrap:anywhere;cursor:pointer}
+.studioFolderList button:hover{background:var(--dsw-alias-bg-module-platform,rgba(127,127,127,.12))}
+.studioNoteText{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+
 .markdownStudioRoot{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);font-family:var(--ds-font-family-text,system-ui,sans-serif)}
 .markdownStudioToolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-1,#fff)}
 .markdownStudioDocumentTitle{box-sizing:border-box;width:100%;flex:0 0 auto;border:0;border-radius:0;padding:18px 20px 12px;background:transparent;color:var(--dsw-alias-label-primary,#1b1b1c);font:700 2em/1.25 var(--ds-font-family-text,system-ui,sans-serif);outline:none}

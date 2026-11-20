@@ -24,7 +24,7 @@ describe('client plugin apply', () => {
     const disposeSlot = vi.fn()
     const disposeTitleSlot = vi.fn()
     const disposeGuideSlot = vi.fn()
-    let definition: Record<string, unknown> | undefined
+    const definitions: Record<string, unknown>[] = []
     const slotRegistrations: Record<string, unknown>[] = []
     const remote = {
       $mount: vi.fn().mockResolvedValue(disposeRemote),
@@ -52,7 +52,7 @@ describe('client plugin apply', () => {
         mounted: { getSnapshot: vi.fn(() => 'session-a'), subscribe: vi.fn(() => vi.fn()) },
       },
       sidebarRightTabs: {
-        register: vi.fn((value: Record<string, unknown>) => { definition = value; return disposeTab }),
+        register: vi.fn((value: Record<string, unknown>) => { definitions.push(value); return disposeTab }),
       },
       slots: {
         inject: vi.fn((name: string, install: () => unknown) => {
@@ -69,6 +69,9 @@ describe('client plugin apply', () => {
 
     expect(remote.$mount).toHaveBeenCalledWith(TYPERT_REMOTE)
     expect(ctx.get).toHaveBeenCalledWith('remote.markdownStudio')
+    const [definition, folder] = definitions
+    expect(folder).toMatchObject({ kind: 'markdown-studio-obsidian-folder', keepMounted: true })
+    expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab', key: folder?.id })
     expect(definition).toMatchObject({ id: MARKDOWN_STUDIO_ID, kind: 'markdown-studio', multiple: true, keepMounted: true })
     expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID })
     expect(slotRegistrations).toContainEqual({ name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID })
@@ -78,10 +81,10 @@ describe('client plugin apply', () => {
     expect(guide?.[0]?.description()).toBe('写作器')
 
     await dispose()
-    expect(disposeSlot).toHaveBeenCalledOnce()
+    expect(disposeSlot).toHaveBeenCalledTimes(2)
     expect(disposeTitleSlot).toHaveBeenCalledOnce()
     expect(disposeGuideSlot).not.toHaveBeenCalled()
-    expect(disposeTab).toHaveBeenCalledOnce()
+    expect(disposeTab).toHaveBeenCalledTimes(2)
     expect(disposeRemote).toHaveBeenCalledOnce()
   })
 })
