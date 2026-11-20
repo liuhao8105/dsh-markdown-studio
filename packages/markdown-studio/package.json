@@ -1,7 +1,7 @@
 {
   "name": "@wall/dsh-markdown-studio",
   "description": "Native right-sidebar Markdown writing studio for DeepSeek Harness",
-  "version": "0.2.2-rc.5.compat.4",
+  "version": "0.2.2-rc.5.compat.5",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

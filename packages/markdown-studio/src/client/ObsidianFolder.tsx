@@ -23,7 +23,7 @@ function useLoad<T>(fetch: () => Promise<Reply<T>>, deps: readonly unknown[]) {
   return { data, error }
 }
 
-interface TreeProps { remote: VaultRemote; path: string; select: (path: string) => void }
+interface TreeProps { remote: VaultRemote; path: string; select: (path: string, folder: boolean) => void }
 
 function FolderBranch({ remote, path, select }: TreeProps) {
   const { data, error } = useLoad(() => remote.vaultList({ path }), [remote, path])
@@ -35,14 +35,14 @@ function FolderBranch({ remote, path, select }: TreeProps) {
     const child = path ? path + '/' + entry.name : entry.name
     const open = expanded.has(child)
     return <li key={child}>{entry.folder ? <>
-      <button aria-expanded={open} onClick={() => setExpanded(previous => {
+      <div className="studioFolderRow"><button aria-label={(open ? '收起 ' : '展开 ') + entry.name} aria-expanded={open} onClick={() => setExpanded(previous => {
         const next = new Set(previous)
         if (next.has(child)) next.delete(child)
         else next.add(child)
         return next
-      })}><span aria-hidden="true">{open ? '▾ ' : '▸ '}</span>{entry.name}</button>
+      })}><span aria-hidden="true">{open ? '▾ ' : '▸ '}</span></button><button onClick={() => select(child, true)}>{entry.name}</button></div>
       {open && <FolderBranch remote={remote} path={child} select={select} />}
-    </> : <button onClick={() => select(child)}>{entry.name}</button>}</li>
+    </> : <button onClick={() => select(child, false)}>{entry.name}</button>}</li>
   })}</ul>
 }
 
@@ -51,14 +51,40 @@ function Preview({ remote, path }: Pick<TreeProps, 'remote' | 'path'>) {
   return <pre className="studioNoteText">{error || (data === undefined ? '正在读取…' : data || '这是一篇空笔记。')}</pre>
 }
 
+interface Location { path: string; folder: boolean }
+
 export function ObsidianFolder({ remote }: { remote: VaultRemote }) {
-  const [note, select] = useState('')
+  const [location, setLocation] = useState<Location>({ path: '', folder: true })
+  const [forward, setForward] = useState<Location[]>([])
+  const { path, folder } = location
+  const address = path ? 'Obsidian / ' + path.split('/').join(' / ') : 'Obsidian /'
+
+  function enter(nextPath: string, directory: boolean) {
+    setForward([])
+    setLocation({ path: nextPath, folder: directory })
+  }
+
+  function up() {
+    if (!path) return
+    setForward([location, ...forward])
+    setLocation({ path: path.split('/').slice(0, -1).join('/'), folder: true })
+  }
+
+  function down() {
+    const [next, ...remaining] = forward
+    if (!next) return
+    setLocation(next)
+    setForward(remaining)
+  }
+
   return <section className="markdownStudioRoot studioFolder">
-    <nav aria-label="Obsidian 目录树" className="studioFolderList" style={{ flex: note ? '1 1 40%' : '1' }}>
-      <FolderBranch remote={remote} path="" select={select} />
-    </nav>
-    {note && <><header className="markdownStudioToolbar"><strong className="studioFolderPath">{note}</strong>
-      <button onClick={() => select('')}>关闭预览</button></header>
-      <Preview key={note} path={note} remote={remote} /></>}
+    <header className="markdownStudioToolbar studioFolderNav">
+      <button type="button" onClick={up} disabled={!path} aria-label="返回上一级" title="返回上一级">←</button>
+      <button type="button" onClick={down} disabled={!forward.length} aria-label="前进至下一级" title="前进至下一级">→</button>
+      <span className="studioFolderPath" aria-label="当前位置" title={address}>{address}</span>
+    </header>
+    {folder ? <nav aria-label="Obsidian 目录树" className="studioFolderList">
+      <FolderBranch key={path} remote={remote} path={path} select={enter} />
+    </nav> : <Preview key={path} path={path} remote={remote} />}
   </section>
 }
