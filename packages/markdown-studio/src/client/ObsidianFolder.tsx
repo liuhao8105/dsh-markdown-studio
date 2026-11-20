@@ -1,85 +1,64 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { VaultEntry } from '../vault.ts'
 
-interface Folder {
-  name: string
-  folders: Map<string, Folder>
-  files: File[]
+type Reply<T> = { ok: true; value: T } | { ok: false; error: unknown }
+export interface VaultRemote {
+  vaultList(input: { path: string }): Promise<Reply<VaultEntry[]>>
+  vaultRead(input: { path: string }): Promise<Reply<string>>
 }
 
-function folder(name: string): Folder {
-  return { name, folders: new Map(), files: [] }
-}
-
-export function indexNotes(files: FileList | readonly File[]): Folder {
-  const root = folder('')
-  for (const file of Array.from(files)) {
-    const parts = file.webkitRelativePath.split('/')
-    const [rootName, ...relative] = parts
-    if (!rootName || relative.length === 0) continue
-    root.name = rootName
-    if (!/\.md$/i.test(file.name) || relative.some(part => part.startsWith('.'))) continue
-    let current = root
-    for (const name of relative.slice(0, -1)) {
-      let child = current.folders.get(name)
-      if (!child) {
-        child = folder(name)
-        current.folders.set(name, child)
-      }
-      current = child
-    }
-    current.files.push(file)
-  }
-  return root
-}
-
-function NotePreview({ file }: { file: File }) {
-  const [text, setText] = useState('正在读取…')
+function useLoad<T>(fetch: () => Promise<Reply<T>>, deps: readonly unknown[]) {
+  const [data, setData] = useState<T>()
+  const [error, setError] = useState('')
   useEffect(() => {
     let active = true
-    if (file.size > 5 * 1024 * 1024) {
-      setText('这篇笔记超过 5 MiB，无法预览。')
-    } else {
-      void file.text().then(
-        content => { if (active) setText(content || '这是一篇空笔记。') },
-        () => { if (active) setText('读取失败，请确认文件已下载到本机，再重新选择文件夹。') },
-      )
-    }
+    void fetch().then(response => {
+      if (!response.ok) throw response.error
+      if (active) setData(response.value)
+    }).catch(reason => {
+      if (active) setError(reason?.message || '读取失败，请检查本机 Obsidian 仓库。')
+    })
     return () => { active = false }
-  }, [file])
-  return <pre className="studioNoteText">{text}</pre>
+  }, deps)
+  return { data, error }
 }
 
-const collator = new Intl.Collator('zh-CN', { numeric: true })
+interface TreeProps { remote: VaultRemote; path: string; select: (path: string) => void }
 
-export function ObsidianFolder() {
-  const picker = useRef<HTMLInputElement>(null)
-  const [trail, setTrail] = useState<Folder[]>([])
-  const [note, setNote] = useState<File>()
-  const current = trail.at(-1)
+function FolderBranch({ remote, path, select }: TreeProps) {
+  const { data, error } = useLoad(() => remote.vaultList({ path }), [remote, path])
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  if (error) return <p role="alert">{error}</p>
+  if (!data) return <p>正在读取目录…</p>
+  if (!data.length) return <small>此目录没有笔记</small>
+  return <ul>{data.map(entry => {
+    const child = path ? path + '/' + entry.name : entry.name
+    const open = expanded.has(child)
+    return <li key={child}>{entry.folder ? <>
+      <button aria-expanded={open} onClick={() => setExpanded(previous => {
+        const next = new Set(previous)
+        if (next.has(child)) next.delete(child)
+        else next.add(child)
+        return next
+      })}><span aria-hidden="true">{open ? '▾ ' : '▸ '}</span>{entry.name}</button>
+      {open && <FolderBranch remote={remote} path={child} select={select} />}
+    </> : <button onClick={() => select(child)}>{entry.name}</button>}</li>
+  })}</ul>
+}
+
+function Preview({ remote, path }: Pick<TreeProps, 'remote' | 'path'>) {
+  const { data, error } = useLoad(() => remote.vaultRead({ path }), [remote, path])
+  return <pre className="studioNoteText">{error || (data === undefined ? '正在读取…' : data || '这是一篇空笔记。')}</pre>
+}
+
+export function ObsidianFolder({ remote }: { remote: VaultRemote }) {
+  const [note, select] = useState('')
   return <section className="markdownStudioRoot studioFolder">
-    <header className="markdownStudioToolbar">
-      <button type="button" onClick={() => picker.current?.click()}>{current ? '更换文件夹' : '选择 Obsidian 文件夹'}</button>
-      <input hidden type="file" multiple ref={picker} {...{ webkitdirectory: '' }} aria-label="选择文件夹" onChange={event => {
-        const files = event.currentTarget.files
-        if (!files) return
-        setTrail([indexNotes(files)])
-        setNote(undefined)
-        event.currentTarget.value = ''
-      }} />
-      {(note || trail.length > 1) && <button type="button" onClick={() => {
-        if (note) setNote(undefined)
-        else setTrail(trail.slice(0, -1))
-      }}>{note ? '返回目录' : '上一级'}</button>}
-    </header>
-    {current && <p className="studioFolderPath">{[...trail.map(item => item.name), note?.name].filter(Boolean).join(' / ')}</p>}
-    {note ? <NotePreview key={note.webkitRelativePath} file={note} /> :
-      <div className="studioFolderList">
-        {!current && <p>选择 Obsidian 仓库或其中一个文件夹，查看 Markdown 笔记。</p>}
-        {current && current.folders.size + current.files.length === 0 && <p>这个目录没有可预览的 Markdown 笔记。</p>}
-        {Array.from(current?.folders.values() ?? []).sort((a, b) => collator.compare(a.name, b.name)).map(child =>
-          <button type="button" key={child.name} onClick={() => setTrail([...trail, child])}><span aria-hidden="true">▸ </span>{child.name}</button>)}
-        {current?.files.slice().sort((a, b) => collator.compare(a.name, b.name)).map(file =>
-          <button type="button" key={file.name} onClick={() => setNote(file)}>{file.name}</button>)}
-      </div>}
+    <nav aria-label="Obsidian 目录树" className="studioFolderList" style={{ flex: note ? '1 1 40%' : '1' }}>
+      <FolderBranch remote={remote} path="" select={select} />
+    </nav>
+    {note && <><header className="markdownStudioToolbar"><strong className="studioFolderPath">{note}</strong>
+      <button onClick={() => select('')}>关闭预览</button></header>
+      <Preview key={note} path={note} remote={remote} /></>}
   </section>
 }

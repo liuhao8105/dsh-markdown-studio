@@ -10,7 +10,7 @@ import type { StudioRemoteNamespace } from './controller.ts'
 import { StudioControllerRegistry } from './controller-registry.ts'
 import { ErrorBoundary } from './ErrorBoundary.tsx'
 import { MarkdownStudioTab } from './MarkdownStudioTab.tsx'
-import { ObsidianFolder } from './ObsidianFolder.tsx'
+import { ObsidianFolder, type VaultRemote } from './ObsidianFolder.tsx'
 import { StudioTitle } from './StudioTitle.tsx'
 import { studioLabel } from './label.ts'
 import { installStyles } from './styles.ts'
@@ -60,7 +60,7 @@ interface ClientRemoteFace {
 export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const remote = ctx.remote as unknown as ClientRemoteFace
   const disposeRemote = await remote.$mount(TYPERT_REMOTE)
-  const markdownStudio = ctx.get('remote.markdownStudio') as StudioRemoteNamespace | undefined
+  const markdownStudio = ctx.get('remote.markdownStudio') as (StudioRemoteNamespace & VaultRemote) | undefined
   if (markdownStudio === undefined) {
     await disposeRemote()
     throw new Error('markdown-studio Remote namespace did not activate after mount')
@@ -88,12 +88,12 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const disposeFolderTab = ctx.effect(() => ctx.sidebarRightTabs.register({
     id: folderId,
     kind: 'markdown-studio-obsidian-folder',
-    title: () => 'Obsidian 文件夹',
+    title: () => 'Obsidian',
     keepMounted: true,
-    guide: [{ id: 'obsidian-folder', order: 41, title: () => 'Obsidian 文件夹', description: () => '浏览本地 Markdown 笔记' }],
+    guide: [{ id: 'obsidian-folder', order: 41, title: () => 'Obsidian', description: () => '浏览本地 Markdown 笔记' }],
   }), 'markdown-studio: folder tab')
   const disposeFolderBody = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
-    { name: 'sidebar.right.pane.tab', key: folderId }, ObsidianFolder,
+    { name: 'sidebar.right.pane.tab', key: folderId }, () => <ObsidianFolder remote={markdownStudio} />,
   )), 'markdown-studio: folder body')
   const disposeTitle = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab.title', key: MARKDOWN_STUDIO_ID },

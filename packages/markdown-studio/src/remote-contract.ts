@@ -50,9 +50,20 @@ function codec(typeSymbol: string, create: () => z.ZodType) {
   return { mode: 'strict' as const, typeSymbol, create }
 }
 
+function vaultMethod(name: string, result: () => z.ZodType) {
+  const input = codec('@wall/dsh-markdown-studio#VaultPath', () => z.object({ path: z.string().max(4096) }).strict())
+  return {
+    service: 'markdownStudio', description: name, invocation: { kind: 'direct' as const },
+    parameters: [{ name: 'input', source: 'json' as const, codec: input, strictCodec: input }],
+    result: codec('@wall/dsh-markdown-studio#' + name, result),
+  }
+}
+
 const spec = {
   package: '@wall/dsh-markdown-studio',
   methods: {
+    'markdownStudio/vaultList': vaultMethod('VaultEntries', () => z.array(z.object({ name: z.string(), folder: z.boolean() }))),
+    'markdownStudio/vaultRead': vaultMethod('VaultNote', () => content),
     'markdownStudio/snapshot': {
       service: 'markdownStudio',
       description: 'Read the current bounded Markdown draft and window-open request.',

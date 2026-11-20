@@ -30,6 +30,8 @@ describe('Typert Remote contract', () => {
       'markdownStudio/release',
       'markdownStudio/snapshot',
       'markdownStudio/update',
+      'markdownStudio/vaultList',
+      'markdownStudio/vaultRead',
     ])
   })
 

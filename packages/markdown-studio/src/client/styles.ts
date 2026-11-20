@@ -5,6 +5,7 @@ let style: HTMLStyleElement | null = null
 const CSS = `
 .studioFolderList,.studioNoteText{overflow:auto;padding:0 14px 12px;min-height:0}
 .studioFolderPath{margin:8px 14px;overflow-wrap:anywhere;font-weight:600}
+.studioFolderList ul{list-style:none;margin:0;padding:0}.studioFolderList ul ul{padding-inline-start:16px}.studioFolder .studioNoteText{flex:1 1 60%}
 .studioFolderList button{display:block;width:100%;padding:6px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;overflow-wrap:anywhere;cursor:pointer}
 .studioFolderList button:hover{background:var(--dsw-alias-bg-module-platform,rgba(127,127,127,.12))}
 .studioNoteText{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
