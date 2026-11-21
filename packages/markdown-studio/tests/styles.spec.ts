@@ -14,6 +14,6 @@ describe('Markdown Studio styles', () => {
     dispose = installStyles()
     const css = document.querySelector<HTMLStyleElement>('style[data-plugin-css="@wall/dsh-markdown-studio/styles"]')?.textContent ?? ''
 
-    expect(css).toMatch(/\.markdownStudioDocumentTitle\{[^}]*font:700 2em\/1\.25/)
+    expect(css).toMatch(/\.markdownStudioDocumentTitle\{[^}]*font:700 1\.5em\/1\.25/)
   })
 })
