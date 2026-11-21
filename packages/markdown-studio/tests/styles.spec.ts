@@ -10,10 +10,10 @@ describe('Markdown Studio styles', () => {
     dispose = undefined
   })
 
-  it('renders the inline title larger than the default body text like Obsidian', () => {
+  it('uses the session heading size and regular weight for the draft title', () => {
     dispose = installStyles()
     const css = document.querySelector<HTMLStyleElement>('style[data-plugin-css="@wall/dsh-markdown-studio/styles"]')?.textContent ?? ''
 
-    expect(css).toMatch(/\.markdownStudioDocumentTitle\{[^}]*font:700 1\.5em\/1\.25/)
+    expect(css).toMatch(/\.markdownStudioDocumentTitle\{[^}]*font:400 14px\/20px/)
   })
 })

@@ -25,7 +25,7 @@ const CSS = `
 
 .markdownStudioRoot{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);font-family:var(--ds-font-family-text,system-ui,sans-serif)}
 .markdownStudioToolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-1,#fff)}
-.markdownStudioDocumentTitle{box-sizing:border-box;width:100%;flex:0 0 auto;border:0;border-radius:0;padding:18px 20px 12px;background:transparent;color:var(--dsw-alias-label-primary,#1b1b1c);font:700 1.5em/1.25 var(--ds-font-family-text,system-ui,sans-serif);outline:none}
+.markdownStudioDocumentTitle{box-sizing:border-box;width:100%;flex:0 0 auto;border:0;border-radius:0;padding:18px 20px 12px;background:transparent;color:var(--dsw-alias-label-primary,#1b1b1c);font:400 14px/20px var(--ds-font-family-text,system-ui,sans-serif);outline:none}
 .markdownStudioDocumentTitle::placeholder{color:var(--dsw-alias-label-tertiary,#8a8d91)}
 .markdownStudioDocumentTitle:focus{box-shadow:none}
 .markdownStudioTabs{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
