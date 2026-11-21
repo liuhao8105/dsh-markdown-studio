@@ -26,9 +26,9 @@ describe('source and WYSIWYG round trip', () => {
     const markdown = '# Heading\n\n> Quote\n\n- item\n\n`code` and [link](https://example.com)'
 
     act(() => source.dispatch({ changes: { from: 0, to: source.state.doc.length, insert: markdown } }))
-    fireEvent.click(screen.getByRole('tab', { name: '所见即所得' }))
+    fireEvent.click(screen.getByRole('tab', { name: '阅读模式' }))
     await waitFor(() => expect(container.querySelector('.milkdown .ProseMirror')?.textContent).toContain('Heading'))
-    fireEvent.click(screen.getByRole('tab', { name: '源码' }))
+    fireEvent.click(screen.getByRole('tab', { name: '编辑模式' }))
 
     const returnedElement = container.querySelector('.cm-editor')
     if (!(returnedElement instanceof HTMLElement)) throw new Error('returned source editor missing')

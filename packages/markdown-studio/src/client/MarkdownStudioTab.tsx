@@ -83,14 +83,14 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
       <header className="markdownStudioToolbar">
         <SidebarHomeButton onClick={() => { flushPending(); openHome() }} />
         {openVault && <StudioNavigationButton target="vault" onClick={() => { flushPending(); openVault() }} />}
-        <div className="markdownStudioTabs" role="tablist" aria-label="编辑模式">
+        <div className="markdownStudioTabs" role="tablist" aria-label="视图模式">
           <button
             className="markdownStudioMode"
             type="button"
             role="tab"
             aria-selected={mode === 'source'}
-            aria-label="源码"
-            data-studio-hint="源码模式"
+            aria-label="编辑模式"
+            data-studio-hint="编辑模式"
             onClick={() => setMode('source')}
           >
             <PenLineIcon />
@@ -100,8 +100,8 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
             type="button"
             role="tab"
             aria-selected={mode === 'wysiwyg'}
-            aria-label="所见即所得"
-            data-studio-hint="所见即所得模式"
+            aria-label="阅读模式"
+            data-studio-hint="阅读模式"
             onClick={() => setMode('wysiwyg')}
           >
             <BookOpenIcon />

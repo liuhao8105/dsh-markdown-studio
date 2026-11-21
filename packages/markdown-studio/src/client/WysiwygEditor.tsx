@@ -84,5 +84,5 @@ export function WysiwygEditor({ value, onChange, onReady, createEditor }: Wysiwy
   }, [value])
 
   if (error !== null) throw error
-  return <div ref={rootRef} className="markdownStudioWysiwyg milkdown" aria-label="所见即所得 Markdown 编辑器" />
+  return <div ref={rootRef} className="markdownStudioWysiwyg milkdown" aria-label="Markdown 阅读模式正文" />
 }

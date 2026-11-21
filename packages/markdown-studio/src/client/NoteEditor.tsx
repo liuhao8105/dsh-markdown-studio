@@ -81,7 +81,7 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
   }
   return <section className="markdownStudioRoot" style={{flex: 1}} aria-label="Obsidian 笔记编辑器" onBlurCapture={() => { if (mode === 'visual') flushVisual() }}>
     <header className="markdownStudioToolbar">
-      <button onClick={changeMode}>{mode === 'source' ? '所见即所得' : '源码'}</button>
+      <button onClick={changeMode}>{mode === 'source' ? '阅读模式' : '编辑模式'}</button>
       <button onClick={() => void save()} disabled={busy || (!dirty && mode === 'source')}>保存到 Obsidian</button>
       <span role="status">{busy ? '保存中…' : dirty ? '未保存' : '已同步'}</span>
     </header>

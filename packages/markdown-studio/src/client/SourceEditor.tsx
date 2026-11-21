@@ -121,5 +121,5 @@ export function SourceEditor({ value, onChange }: SourceEditorProps) {
     }
   }, [value])
 
-  return <div className="markdownStudioSource" ref={root} aria-label="Markdown 源码编辑器" />
+  return <div className="markdownStudioSource" ref={root} aria-label="Markdown 编辑模式正文" />
 }
