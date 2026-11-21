@@ -3,7 +3,7 @@ export function StudioNavigationButton({ target, onClick }: {
   onClick: () => void
 }) {
   const label = target === 'vault' ? '打开 Obsidian' : '返回写作草稿'
-  return <button type="button" className="markdownStudioHome studioNavigationButton" aria-label={label} onClick={onClick}>
+  return <button type="button" className="markdownStudioHome" aria-label={label} data-studio-hint={label} onClick={onClick}>
     {target === 'vault' ? (
       // The Obsidian favicon geometry, from https://obsidian.md/favicon.svg.
       <svg width="18" height="18" viewBox="0 0 256 256" className="studioObsidianIcon" aria-hidden="true">

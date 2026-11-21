@@ -90,7 +90,7 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
             role="tab"
             aria-selected={mode === 'source'}
             aria-label="源码"
-            title="源码模式"
+            data-studio-hint="源码模式"
             onClick={() => setMode('source')}
           >
             <PenLineIcon />
@@ -101,7 +101,7 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
             role="tab"
             aria-selected={mode === 'wysiwyg'}
             aria-label="所见即所得"
-            title="所见即所得"
+            data-studio-hint="所见即所得模式"
             onClick={() => setMode('wysiwyg')}
           >
             <BookOpenIcon />
