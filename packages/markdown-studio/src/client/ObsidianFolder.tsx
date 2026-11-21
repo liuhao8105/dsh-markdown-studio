@@ -91,7 +91,9 @@ export function ObsidianFolder({ remote, openHome, returnToDraft, draftScope, ta
       <button type="button" onClick={up} disabled={!path} aria-label="返回上一级" title="返回上一级">←</button>
       <button type="button" onClick={down} disabled={!forward.length} aria-label="前进至下一级" title="前进至下一级">→</button>
       {returnToDraft && <StudioNavigationButton target="draft" onClick={returnToDraft} />}
-      <span className="studioFolderPath" aria-label="当前位置" title={address}>{address}</span>
+      <span className="studioFolderPath" aria-label="当前位置" data-path={address} tabIndex={0}>
+        <span className="studioFolderPathText">{address}</span>
+      </span>
     </header>
     {folder ? <nav aria-label="Obsidian 目录树" className="studioFolderList">
       <FolderBranch key={path} remote={remote} path={path} select={enter} />

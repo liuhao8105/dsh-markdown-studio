@@ -14,7 +14,10 @@ const CSS = `
 .markdownStudioHome:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .studioFolderNav,.studioFolderList{font-size:var(--dsh-content-font-size-secondary, 13px);line-height:1.5}
 .studioFolderPath,.studioFolderNav button{font:inherit}
-.studioFolderPath{min-width:0;overflow-wrap:anywhere}
+.studioFolderPath{min-width:0;flex:1;font-size:calc(var(--dsh-content-font-size-secondary, 13px) - 2px)}
+.studioFolderPathText{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.studioFolderNav{position:relative}
+.studioFolderPath:is(:hover,:focus-visible)::after{content:attr(data-path);position:absolute;z-index:20;top:100%;right:8px;max-width:calc(100% - 16px);box-sizing:border-box;padding:5px 8px;border-radius:5px;white-space:normal;overflow-wrap:anywhere;background:var(--dsw-alias-bg-layer-2,#333);color:var(--dsw-alias-label-primary,#fff);box-shadow:0 1px 5px #0004;font-size:12px;pointer-events:none}
 .studioFolderList ul{list-style:none;margin:0;padding:0}.studioFolderList ul ul{padding-inline-start:16px}.studioFolder .studioNoteText,.studioFolderList{flex:1}.studioFolderNav{flex:none}.studioFolderRow{display:flex;align-items:center}.studioFolderRow button:first-child{width:28px;flex:none;text-align:center}
 .studioFolderList button{display:block;width:100%;padding:6px 2px;border:0;background:transparent;color:inherit;text-align:left;font:inherit;font-size:14px;line-height:1.4;overflow-wrap:anywhere;cursor:pointer}
 .studioFolderList button:hover{background:var(--dsw-alias-bg-module-platform,rgba(127,127,127,.12))}
