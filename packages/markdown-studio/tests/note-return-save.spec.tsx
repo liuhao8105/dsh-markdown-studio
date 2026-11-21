@@ -4,8 +4,8 @@ import { EditorView } from '@codemirror/view'
 import { expect, it, vi } from 'vitest'
 import { NoteEditor } from '../src/client/NoteEditor.tsx'
 
-it('preserves newer edits when an earlier save completes after reopening the note', async () => {
-  const initial = { content: '起稿', revision: 'v1', identity: 'test-return' }
+it.each(['起稿第一段第二段', '起稿'])('preserves the latest text %s during a pending save across navigation', async (desired) => {
+  const initial = { content: '起稿', revision: 'v1', identity: 'test-return-' + desired }
   let finish!: (reply: {ok: true; value: string}) => void
   const remote = { vaultOpen: vi.fn(), vaultList: vi.fn(), vaultSave: vi.fn(() =>
     new Promise<{ok: true; value: string}>(resolve => { finish = resolve })) }
@@ -19,9 +19,12 @@ it('preserves newer edits when an earlier save completes after reopening the not
   fireEvent.click(screen.getByRole('button', { name: '保存到 Obsidian' }))
   first.unmount()
   const second = show()
-  append(second.container, '第二段')
-  await act(async () => finish({ok: true, value: 'v2'}))
+  const editor = EditorView.findFromDOM(second.container.querySelector('.cm-content')!)!
+  act(() => editor.dispatch({ changes: {from: 0, to: editor.state.doc.length, insert: desired} }))
   second.unmount()
-  const third = show()
-  expect(third.container.querySelector('.cm-content')?.textContent).toContain('第二段')
+  await act(async () => finish({ok: true, value: 'v2'}))
+  const third = render(<NoteEditor initial={{ ...initial, revision: 'v2', content: '起稿第一段' }} path="测试.md" remote={remote} draftScope="same-tab" />)
+  expect(third.container.querySelector('.cm-content')?.textContent).toBe(desired)
+  third.unmount()
+  sessionStorage.clear()
 })

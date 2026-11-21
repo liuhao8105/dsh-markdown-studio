@@ -9,6 +9,7 @@ import type { VaultRemote } from './ObsidianFolder.tsx'
 
 // Preserve pending edits when the user navigates away or closes the tab.
 const pending = new Map<string, NoteSnapshot>()
+const inFlight = new Set<string>()
 const saveReceipts = new EventTarget()
 
 function cacheDraft(key: string, draft: NoteSnapshot | undefined) {
@@ -76,13 +77,14 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
 
   function edit(text: string) {
     const content = initial.content.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text
-    update({ ...latest.current, content }, content === saved)
+    update({ ...latest.current, content }, content === saved && !inFlight.has(key))
   }
   async function save() {
-    if (busy) return
+    if (busy || inFlight.has(key)) return
     if (mode === 'visual') flushVisual()
     const snapshot = latest.current
     if (snapshot.content === saved) return
+    inFlight.add(key)
     setBusy(true)
     setError('')
     try {
@@ -96,7 +98,10 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
       saveReceipts.dispatchEvent(new CustomEvent(key, { detail: { before: snapshot, revision: result.value } }))
     } catch (reason) {
       setError(typeof reason === 'object' && reason && 'message' in reason ? String(reason.message) : String(reason))
-    } finally { setBusy(false) }
+    } finally {
+      inFlight.delete(key)
+      setBusy(false)
+    }
   }
   function changeMode() {
     if (mode === 'visual') flushVisual()
