@@ -37,7 +37,12 @@ export async function readNote(root: string, path: string) {
   try {
     const stat = await file.stat()
     if (!stat.isFile() || stat.size > 5 * 1024 * 1024) throw new Error('仅支持 5 MiB 以内的笔记。')
-    return await file.readFile('utf8')
+    const bytes = await file.readFile()
+    try {
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+    } catch {
+      throw new Error('这篇笔记不是有效的 UTF-8 文本。请先在原编辑器中转换编码。')
+    }
   } finally { await file.close() }
 }
 

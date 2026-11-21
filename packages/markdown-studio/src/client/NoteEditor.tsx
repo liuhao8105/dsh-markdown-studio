@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { editorViewCtx } from '@milkdown/core'
 import { getMarkdown } from '@milkdown/utils'
 import type { Editor } from '@milkdown/core'
@@ -9,6 +9,17 @@ import type { VaultRemote } from './ObsidianFolder.tsx'
 
 // Preserve pending edits when the user navigates away or closes the tab.
 const pending = new Map<string, NoteSnapshot>()
+const saveReceipts = new EventTarget()
+
+function cacheDraft(key: string, draft: NoteSnapshot | undefined) {
+  if (draft) pending.set(key, draft)
+  else pending.delete(key)
+  try {
+    if (draft) sessionStorage.setItem(key, JSON.stringify(draft))
+    else sessionStorage.removeItem(key)
+  } catch { /* The live draft remains in memory. */ }
+}
+
 function restore(key: string, initial: NoteSnapshot) {
   if (pending.has(key)) return pending.get(key)!
   try {
@@ -47,13 +58,22 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
   function update(next: NoteSnapshot, clean: boolean) {
     latest.current = next
     setNote(next)
-    if (clean) pending.delete(key)
-    else pending.set(key, next)
-    try {
-      if (clean) sessionStorage.removeItem(key)
-      else sessionStorage.setItem(key, JSON.stringify(next))
-    } catch { /* The live draft remains in memory. */ }
+    cacheDraft(key, clean ? undefined : next)
   }
+
+  useLayoutEffect(() => {
+    const receive = (event: Event) => {
+      const receipt = (event as CustomEvent<{ before: NoteSnapshot; revision: string }>).detail
+      if (latest.current.revision !== receipt.before.revision) return
+      setSaved(receipt.before.content)
+      const next = { ...latest.current, revision: receipt.revision }
+      latest.current = next
+      setNote(next)
+    }
+    saveReceipts.addEventListener(key, receive)
+    return () => saveReceipts.removeEventListener(key, receive)
+  }, [key])
+
   function edit(text: string) {
     const content = initial.content.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text
     update({ ...latest.current, content }, content === saved)
@@ -68,8 +88,12 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
     try {
       const result = await remote.vaultSave({ ...snapshot, path })
       if (!result.ok) throw result.error
-      setSaved(snapshot.content)
-      update({ ...latest.current, revision: result.value }, latest.current.content === snapshot.content)
+      // The editor may have been remounted and edited while this request was in flight.
+      const held = pending.get(key)
+      if (held?.revision === snapshot.revision) {
+        cacheDraft(key, held.content === snapshot.content ? undefined : { ...held, revision: result.value })
+      }
+      saveReceipts.dispatchEvent(new CustomEvent(key, { detail: { before: snapshot, revision: result.value } }))
     } catch (reason) {
       setError(typeof reason === 'object' && reason && 'message' in reason ? String(reason.message) : String(reason))
     } finally { setBusy(false) }
