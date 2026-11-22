@@ -36,13 +36,13 @@ describe('SourceEditor', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('uses the Harness selection token without recoloring selected text', () => {
+  it('uses native selection without the CodeMirror overlay', () => {
     render(<SourceEditor value="select me" onChange={vi.fn()} />)
 
     const installedStyles = document.head.textContent ?? ''
-    expect(installedStyles).toContain('--dsw-alias-bg-document-selection')
-    expect(installedStyles).toContain('background-color: transparent !important')
-    expect(installedStyles).toContain('color: inherit !important')
+    expect(installedStyles).toContain('.cm-selectionLayer {display: none;}')
+    expect(installedStyles).toContain('.cm-line ::selection {background-color: revert !important;}')
+    expect(installedStyles).not.toContain('--dsw-alias-bg-document-selection')
   })
 
   it('pastes Markdown from text/plain and ignores clipboard HTML styling', () => {

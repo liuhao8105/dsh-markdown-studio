@@ -67,13 +67,12 @@ const harnessTheme = EditorView.theme({
     fontFamily: 'var(--ds-font-family-code, ui-monospace, monospace)',
     backgroundColor: 'rgba(255,255,255,.05)',
   },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, &:not(.cm-focused) .cm-selectionBackground': {
-    backgroundColor: 'var(--dsw-alias-bg-document-selection, rgba(59,130,246,.4))',
-  },
+  // Keep CodeMirror's custom caret, but let Chromium paint text selection
+  // just as it does in Harness conversations, using the inherited color scheme.
+  '.cm-selectionLayer': { display: 'none' },
   '.cm-activeLine': { backgroundColor: 'transparent' },
-  '.cm-content ::selection': {
-    backgroundColor: 'transparent !important',
-    color: 'inherit !important',
+  '& .cm-content .cm-line::selection, & .cm-content .cm-line ::selection': {
+    backgroundColor: 'revert !important',
   },
 })
 
