@@ -46,8 +46,14 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
     if (mutation !== null) void controller.edit(mutation).catch(() => undefined)
   }
 
-  useEffect(() => () => {
-    flushPending()
+  useEffect(() => {
+    const unregister = controller.registerBeforeClose(flushPending)
+    window.addEventListener('pagehide', flushPending)
+    return () => {
+      unregister()
+      window.removeEventListener('pagehide', flushPending)
+      flushPending()
+    }
   }, [controller])
 
   const schedule = (next: { title: string; content: string }): void => {

@@ -32,6 +32,7 @@ export class MarkdownStudioRuntime {
   private readonly states = new Map<string, DraftState>()
   private recovered: RecoveryDraft | undefined
   private activeKey: string | undefined
+  private persistQueue: Promise<void> = Promise.resolve()
   private request: StudioOpenRequest = { serial: 0, draftKey: null }
 
   private constructor(
@@ -73,10 +74,12 @@ export class MarkdownStudioRuntime {
   }
 
   async release(draftKey: string): Promise<void> {
+    const closed = this.states.get(draftKey)
+    if (closed === undefined) return
+    // Closing a tab releases its live state, never its recovery copy.
     this.states.delete(draftKey)
     if (this.activeKey === draftKey) this.activeKey = undefined
-    const fallback = this.activeKey === undefined ? this.states.values().next().value as DraftState | undefined : this.states.get(this.activeKey)
-    await this.persistSafely(fallback ?? this.createState())
+    await this.persistSafely(closed)
   }
 
   openRequest(): StudioOpenRequest {
@@ -88,7 +91,8 @@ export class MarkdownStudioRuntime {
     let state: DraftState
     if (['show', 'new', 'open'].includes(args.action)) {
       draftKey = randomUUID()
-      state = this.createState()
+      state = args.action === 'show' && this.states.size === 0
+        ? this.createState(this.recovered) : this.createState()
       this.states.set(draftKey, state)
       this.activeKey = draftKey
     } else {
@@ -96,11 +100,10 @@ export class MarkdownStudioRuntime {
       state = this.stateFor(draftKey)
       this.activeKey = draftKey
     }
-    const normalized = args.action === 'show' ? { action: 'new', content: '' } : args
     const wrongDraft = args.action === 'mark_saved' && args.draft_key !== undefined && args.draft_key !== draftKey
     const dispatched = wrongDraft
       ? { ...dispatchStudioAction(state, { action: 'status' }), ok: false, reason: 'inactive-draft', openWindow: false }
-      : dispatchStudioAction(state, normalized)
+      : dispatchStudioAction(state, args)
     if (['show', 'new', 'open'].includes(args.action)) {
       this.request = { serial: this.request.serial + 1, draftKey }
     }
@@ -110,15 +113,14 @@ export class MarkdownStudioRuntime {
       openRequestId: this.request.serial,
       draftKey,
     }
-    if (result.ok && ['new', 'open', 'mark_saved'].includes(result.action)) await this.persistSafely(state)
+    if (result.ok && ['show', 'new', 'open', 'mark_saved'].includes(result.action)) await this.persistSafely(state)
     return result
   }
 
   private stateFor(draftKey: string): DraftState {
     const held = this.states.get(draftKey)
     if (held !== undefined) return held
-    const state = this.createState(this.recovered)
-    this.recovered = undefined
+    const state = this.createState(this.states.size === 0 ? this.recovered : undefined)
     this.states.set(draftKey, state)
     return state
   }
@@ -132,13 +134,23 @@ export class MarkdownStudioRuntime {
   }
 
   private async persistSafely(state: DraftState): Promise<void> {
-    try {
-      await this.store.save(state.recovery())
-      this.diagnostic = undefined
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
-      this.diagnostic = `恢复草稿写入失败：${message}`
-    }
+    const recovery = state.recovery()
+    // Merely opening/closing a blank tab must not erase the last article.
+    // An intentional edit that clears the same document still persists.
+    if (recovery.content === '' && recovery.path === null && recovery.title === '未命名'
+      && recovery.documentId !== this.recovered?.documentId) return
+    this.recovered = recovery
+    const task = this.persistQueue.then(async () => {
+      try {
+        await this.store.save(recovery)
+        this.diagnostic = undefined
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        this.diagnostic = `恢复草稿写入失败：${message}`
+      }
+    })
+    this.persistQueue = task
+    await task
   }
 }
 

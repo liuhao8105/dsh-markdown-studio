@@ -14,6 +14,7 @@ describe('source and WYSIWYG round trip', () => {
       error: null,
     }
     const controller = {
+      registerBeforeClose: vi.fn(() => () => undefined),
       subscribe: vi.fn(() => () => undefined),
       getSnapshot: vi.fn(() => viewState),
       edit: vi.fn().mockResolvedValue(undefined),

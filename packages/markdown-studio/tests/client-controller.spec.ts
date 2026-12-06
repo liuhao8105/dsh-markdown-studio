@@ -69,6 +69,27 @@ describe('StudioController', () => {
     controller.stop()
   })
 
+  it('flushes the debounce buffer and waits for the final edit before releasing', async () => {
+    let finish!: (value: unknown) => void
+    const remote = {
+      snapshot: vi.fn().mockResolvedValue({ ok: true, value: snapshot() }),
+      update: vi.fn(() => new Promise(resolve => { finish = resolve })),
+      release: vi.fn().mockResolvedValue({ ok: true, value: { draftKey: 'tab-a' } }),
+    }
+    const controller = new StudioController(remote as never, 'tab-a')
+    controller.start()
+    await vi.advanceTimersByTimeAsync(0)
+    controller.registerBeforeClose(() => { void controller.edit({ title: '最后一笔', content: '关闭前刚写完' }) })
+    const closing = controller.release()
+    await Promise.resolve()
+    expect(remote.update).toHaveBeenCalledWith(expect.objectContaining({ content: '关闭前刚写完' }))
+    expect(remote.release).not.toHaveBeenCalled()
+    finish({ ok: true, value: { ok: true, snapshot: snapshot({ revision: 2, content: '关闭前刚写完' }) } })
+    await closing
+    expect(remote.release).toHaveBeenCalledOnce()
+    controller.stop()
+  })
+
   it('backs off after a Remote failure and recovers without an unhandled rejection', async () => {
     const remote = {
       snapshot: vi.fn()

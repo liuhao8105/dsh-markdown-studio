@@ -36,6 +36,7 @@ export class StudioController {
   private generation = 0
   private timer: ReturnType<typeof setTimeout> | undefined
   private backoffMs: number
+  private readonly beforeClose = new Set<() => void>()
   private editQueue: Promise<void> = Promise.resolve()
 
   constructor(
@@ -124,7 +125,14 @@ export class StudioController {
     this.setView({ draft: response.value, error: null })
   }
 
+  registerBeforeClose(flush: () => void): () => void {
+    this.beforeClose.add(flush)
+    return () => { this.beforeClose.delete(flush) }
+  }
+
   async release(): Promise<void> {
+    for (const flush of this.beforeClose) flush()
+    await this.editQueue
     if (this.remote.release === undefined) return
     const response = await this.remote.release({ draftKey: this.draftKey })
     if (!response.ok) throw new Error(messageOf(response.error))

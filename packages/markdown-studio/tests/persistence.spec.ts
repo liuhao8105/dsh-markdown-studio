@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MarkdownStudioRuntime } from '../src/index.ts'
 import { RecoveryStore } from '../src/persistence.ts'
 import type { RecoveryDraft } from '../src/contracts.ts'
 
@@ -37,6 +38,17 @@ describe('RecoveryStore', () => {
 
     expect(loaded).toEqual({ draft })
     expect(JSON.parse(await readFile(file, 'utf8'))).toEqual(draft)
+  })
+
+  it('restores the exact closed article from disk in a new runtime without writing the article path', async () => {
+    const articlePath = join(directory, 'not-yet-archived.md')
+    const store = new RecoveryStore({ file, maxContentBytes: 1024 })
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const article = await runtime.action({ action: 'open', file_path: articlePath, title: '未归档稿', content: '第一段\n\n第二段。' })
+    await runtime.release(article.draftKey!)
+    const restarted = await MarkdownStudioRuntime.create({ store: new RecoveryStore({ file, maxContentBytes: 1024 }), maxContentBytes: 1024 })
+    expect(restarted.snapshot('new-tab')).toMatchObject({ title: '未归档稿', content: '第一段\n\n第二段。', path: articlePath })
+    await expect(readFile(articlePath)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('treats a missing file as an empty start without a diagnostic', async () => {

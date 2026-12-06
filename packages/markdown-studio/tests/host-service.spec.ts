@@ -61,7 +61,7 @@ describe('MarkdownStudioRuntime', () => {
     expect(runtime.snapshot(request.draftKey)).toMatchObject({ content: 'kept in memory', diagnostic: '恢复草稿写入失败：disk full' })
   })
 
-  it('isolates drafts by tab key and creates a fresh blank draft after release', async () => {
+  it('isolates live tabs and restores a closed draft once no tabs remain', async () => {
     const store = {
       load: vi.fn().mockResolvedValue({}),
       save: vi.fn().mockResolvedValue(undefined),
@@ -81,7 +81,56 @@ describe('MarkdownStudioRuntime', () => {
     expect(runtime.snapshot('tab-a').content).toBe('first article')
 
     await runtime.release('tab-a')
-    expect(runtime.snapshot('tab-c')).toMatchObject({ content: '', path: null, title: '未命名' })
+    expect(runtime.snapshot('tab-b').content).toBe('')
+    await runtime.release('tab-b')
+    expect(runtime.snapshot('tab-c')).toMatchObject({ content: 'first article', title: '第一篇' })
+  })
+
+  it('recovers after restart and show, while explicit new stays blank', async () => {
+    let disk: RecoveryDraft | undefined
+    const store = { load: async () => (disk === undefined ? {} : { draft: disk }), save: async (draft: RecoveryDraft) => { disk = draft } }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const first = runtime.snapshot('tab-a')
+    await runtime.update('tab-a', { documentId: first.documentId, expectedRevision: first.revision, title: '草稿', content: '尚未归档' })
+    await runtime.release('tab-a')
+    expect(disk?.content).toBe('尚未归档')
+    const restarted = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const shown = await restarted.action({ action: 'show' })
+    expect(restarted.snapshot(shown.draftKey!).content).toBe('尚未归档')
+    const blank = await restarted.action({ action: 'new', content: '' })
+    expect(restarted.snapshot(blank.draftKey!).content).toBe('')
+    await restarted.activate(blank.draftKey!)
+    await restarted.release(blank.draftKey!)
+    expect(disk?.content).toBe('尚未归档')
+  })
+
+  it('restores immediately when reopened before the close write finishes', async () => {
+    let finish!: () => void
+    const store = { load: async () => ({ draft: recovered }), save: vi.fn(() => new Promise<void>(resolve => { finish = resolve })) }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    runtime.snapshot('old-tab')
+    const closing = runtime.release('old-tab')
+    expect(runtime.snapshot('new-tab').content).toBe('recovered content')
+    await Promise.resolve()
+    finish()
+    await closing
+  })
+
+  it('serializes disk writes so a slow old save cannot overwrite newer content', async () => {
+    let finish!: () => void
+    const store = {
+      load: async () => ({}),
+      save: vi.fn().mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve })).mockResolvedValue(undefined),
+    }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const draft = runtime.snapshot('tab-a')
+    const first = runtime.update('tab-a', { documentId: draft.documentId, expectedRevision: 0, title: '稿', content: '一' })
+    const second = runtime.update('tab-a', { documentId: draft.documentId, expectedRevision: 1, title: '稿', content: '二' })
+    await Promise.resolve()
+    expect(store.save).toHaveBeenCalledTimes(1)
+    finish()
+    await Promise.all([first, second])
+    expect(store.save).toHaveBeenLastCalledWith(expect.objectContaining({ content: '二' }))
   })
 
   it('routes model actions to a new keyed draft and later save actions to the active tab', async () => {
@@ -151,7 +200,7 @@ describe('MarkdownStudioRuntime', () => {
     expect(runtime.openRequest()).toEqual(before)
   })
 
-  it('persists an activated blank tab so a closed article is not recovered again', async () => {
+  it('preserves a closed article and restores it when the writer is opened again', async () => {
     const store = {
       load: vi.fn().mockResolvedValue({ draft: recovered }),
       save: vi.fn().mockResolvedValue(undefined),
@@ -163,7 +212,7 @@ describe('MarkdownStudioRuntime', () => {
     store.save.mockClear()
     await runtime.activate('new-tab')
 
-    expect(store.save).toHaveBeenLastCalledWith(expect.objectContaining({ content: '', path: null, title: '未命名' }))
+    expect(store.save).toHaveBeenLastCalledWith(expect.objectContaining({ content: 'recovered content', path: '/notes/recovered.md' }))
   })
 })
 
