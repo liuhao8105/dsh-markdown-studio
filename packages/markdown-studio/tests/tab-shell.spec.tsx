@@ -36,15 +36,19 @@ describe('MarkdownStudioTab', () => {
     expect(screen.queryByText('/notes/a.md')).toBeNull()
     expect(screen.queryByText('未保存')).toBeNull()
     expect(screen.getByText('Writing')).not.toBeNull()
-    expect(screen.queryByRole('button', { name: /保存|选择/u })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^保存$|选择/u })).toBeNull()
   })
 
   it('places the recovery button immediately to the right of the mode controls', () => {
     render(<MarkdownStudioTab openHome={() => {}} controller={controller() as never} />)
     const reading = screen.getByRole('tab', { name: '阅读模式' })
-    const button = screen.getByRole('button', { name: '恢复草稿' })
+    const button = screen.getByRole('button', { name: '恢复上次保存' })
     expect(reading.parentElement?.nextElementSibling).toBe(button)
-    expect(button.textContent).toBe('恢复草稿')
+    expect(button.textContent).toBe('')
+    expect(button.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.8')
+    expect(button.getAttribute('data-studio-hint')).toBe('恢复上次保存')
+    expect(button.classList.contains('markdownStudioMode')).toBe(true)
+    expect(button.hasAttribute('title')).toBe(false)
   })
 
   it('requests recovery once while busy and never edits the current content', async () => {
@@ -52,7 +56,7 @@ describe('MarkdownStudioTab', () => {
     let finish!: (value: boolean) => void
     fake.recoverDraft.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve }))
     render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
-    const button = screen.getByRole('button', { name: '恢复草稿' }) as HTMLButtonElement
+    const button = screen.getByRole('button', { name: '恢复上次保存' }) as HTMLButtonElement
     fireEvent.click(button)
     fireEvent.click(button)
     expect(fake.recoverDraft).toHaveBeenCalledTimes(1)
@@ -67,7 +71,7 @@ describe('MarkdownStudioTab', () => {
     const fake = controller()
     fake.recoverDraft.mockResolvedValue(false)
     render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '恢复草稿' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '恢复上次保存' })) })
     expect(screen.getByRole('status').textContent).toBe('暂无可恢复的草稿。')
     expect(fake.edit).not.toHaveBeenCalled()
   })
@@ -76,7 +80,7 @@ describe('MarkdownStudioTab', () => {
     const fake = controller()
     fake.recoverDraft.mockRejectedValueOnce(new Error('连接失败'))
     render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
-    const button = screen.getByRole('button', { name: '恢复草稿' }) as HTMLButtonElement
+    const button = screen.getByRole('button', { name: '恢复上次保存' }) as HTMLButtonElement
     await act(async () => { fireEvent.click(button) })
     expect(screen.getByRole('alert').textContent).toBe('连接失败')
     expect(button.disabled).toBe(false)

@@ -30,7 +30,7 @@ const CSS = `
 .markdownStudioDocumentTitle:focus{box-shadow:none}
 .markdownStudioTabs{display:flex;gap:4px;padding:3px;border-radius:8px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
 .markdownStudioMode{border:0;border-radius:6px;padding:6px 8px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--dsw-alias-label-secondary,#545557);font:inherit;cursor:pointer}
-.markdownStudioRecover{flex:none;white-space:nowrap;border:0;border-radius:6px;padding:7px 8px;background:transparent;color:var(--dsw-alias-label-secondary,#545557);font:inherit;font-size:13px;cursor:pointer}
+.markdownStudioRecover{flex:none;border-radius:8px;padding:9px 11px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
 .markdownStudioRecover:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .markdownStudioRecover:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .markdownStudioRecover:disabled{opacity:.55;cursor:wait}

@@ -136,12 +136,12 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
         </div>
         <button
           type="button"
-          className="markdownStudioRecover"
-          aria-label="恢复草稿"
-          title="在新标签中打开最近一次自动保存的草稿，保留当前内容"
+          className="markdownStudioMode markdownStudioRecover"
+          aria-label="恢复上次保存"
+          data-studio-hint="恢复上次保存"
           disabled={recovering}
           onClick={() => { void recoverDraft() }}
-        >恢复草稿</button>
+        ><RestoreIcon /></button>
         <span className="markdownStudioStatus">Writing</span>
       </header>
       {recoveryMessage && <div className="markdownStudioRecoveryNotice" role="status">{recoveryMessage}</div>}
@@ -180,6 +180,16 @@ function BookOpenIcon() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2Z" />
       <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7Z" />
+    </svg>
+  )
+}
+
+function RestoreIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 11a9 9 0 1 1 2.7 7.4" />
+      <path d="M3 4v7h7" />
+      <path d="M12 7v5l3 2" />
     </svg>
   )
 }
