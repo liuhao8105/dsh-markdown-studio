@@ -20,6 +20,10 @@ function editableTitle(title: string): string {
 export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownStudioTabProps) {
   const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot)
   const draft = view.draft
+  const [recovering, setRecovering] = useState(false)
+  const [recoveryMessage, setRecoveryMessage] = useState('')
+  const [recoveryError, setRecoveryError] = useState('')
+  const recoveryBusy = useRef(false)
   const [mode, setMode] = useState<Mode>('source')
   const [title, setTitle] = useState(editableTitle(draft?.title ?? '未命名'))
   const [content, setContent] = useState(draft?.content ?? '')
@@ -76,6 +80,23 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
     schedule({ title: titleRef.current, content: next })
   }
 
+  const recoverDraft = async (): Promise<void> => {
+    if (recoveryBusy.current) return
+    recoveryBusy.current = true
+    setRecovering(true)
+    setRecoveryMessage('')
+    setRecoveryError('')
+    try {
+      const restored = await controller.recoverDraft()
+      setRecoveryMessage(restored ? '已请求在新标签中打开恢复草稿，当前内容已保留。' : '暂无可恢复的草稿。')
+    } catch (error) {
+      setRecoveryError(error instanceof Error ? error.message : String(error))
+    } finally {
+      recoveryBusy.current = false
+      setRecovering(false)
+    }
+  }
+
   if (draft === null) return <div className="markdownStudioLoading">正在载入写作器…</div>
 
   return (
@@ -113,8 +134,18 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
             <BookOpenIcon />
           </button>
         </div>
+        <button
+          type="button"
+          className="markdownStudioRecover"
+          aria-label="恢复草稿"
+          title="在新标签中打开最近一次自动保存的草稿，保留当前内容"
+          disabled={recovering}
+          onClick={() => { void recoverDraft() }}
+        >恢复草稿</button>
         <span className="markdownStudioStatus">Writing</span>
       </header>
+      {recoveryMessage && <div className="markdownStudioRecoveryNotice" role="status">{recoveryMessage}</div>}
+      {recoveryError && <div className="markdownStudioAlert" role="alert">{recoveryError}</div>}
       {view.error !== null && <div className="markdownStudioAlert" role="alert">{view.error}</div>}
       {draft.diagnostic !== undefined && <div className="markdownStudioAlert" role="alert">{draft.diagnostic}</div>}
       <input

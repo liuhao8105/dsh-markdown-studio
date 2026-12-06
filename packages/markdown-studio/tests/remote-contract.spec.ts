@@ -27,6 +27,7 @@ describe('Typert Remote contract', () => {
     expect(Object.keys(TYPERT_REMOTE.methods).sort()).toEqual([
       'markdownStudio/activate',
       'markdownStudio/openRequest',
+      'markdownStudio/recoverDraft',
       'markdownStudio/release',
       'markdownStudio/snapshot',
       'markdownStudio/update',
@@ -35,6 +36,15 @@ describe('Typert Remote contract', () => {
       'markdownStudio/vaultRead',
       'markdownStudio/vaultSave',
     ])
+  })
+
+  it('publishes a bounded recovery result with no file-write parameters', () => {
+    const method = TYPERT_REMOTE.methods['markdownStudio/recoverDraft']!
+    const result = method.result.create()
+    expect(accepts(result, { restored: true })).toBe(true)
+    expect(accepts(result, { restored: false })).toBe(true)
+    expect(accepts(result, { restored: 'yes' })).toBe(false)
+    expect(accepts(result, { restored: true, content: 'extra' })).toBe(false)
   })
 
   it('accepts a complete update and rejects missing, negative, or extra fields', () => {

@@ -90,6 +90,19 @@ describe('StudioController', () => {
     controller.stop()
   })
 
+  it('delegates recovery without editing the active draft', async () => {
+    const remote = { snapshot: vi.fn(), update: vi.fn(), recoverDraft: vi.fn().mockResolvedValue({ ok: true, value: { restored: true } }) }
+    const controller = new StudioController(remote, 'tab-a')
+    expect(await controller.recoverDraft()).toBe(true)
+    expect(remote.recoverDraft).toHaveBeenCalledOnce()
+    expect(remote.update).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed recovery request', async () => {
+    const remote = { snapshot: vi.fn(), update: vi.fn(), recoverDraft: vi.fn().mockResolvedValue({ ok: false, error: new Error('offline') }) }
+    await expect(new StudioController(remote, 'tab-a').recoverDraft()).rejects.toThrow('offline')
+  })
+
   it('backs off after a Remote failure and recovers without an unhandled rejection', async () => {
     const remote = {
       snapshot: vi.fn()

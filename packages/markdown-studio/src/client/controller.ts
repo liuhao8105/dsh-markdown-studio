@@ -8,6 +8,7 @@ export interface StudioRemoteNamespace {
   update(input: KeyedUpdateDraftInput): Promise<RemoteResult<DraftMutation & { readonly diagnostic?: string }>>
   activate(input: KeyedDraftInput): Promise<RemoteResult<StudioRemoteSnapshot>>
   release(input: KeyedDraftInput): Promise<RemoteResult<KeyedDraftInput>>
+  recoverDraft?(): Promise<RemoteResult<{ restored: boolean }>>
   openRequest(): Promise<RemoteResult<StudioOpenRequest>>
 }
 
@@ -40,7 +41,7 @@ export class StudioController {
   private editQueue: Promise<void> = Promise.resolve()
 
   constructor(
-    private readonly remote: Pick<StudioRemoteNamespace, 'snapshot' | 'update'> & Partial<Pick<StudioRemoteNamespace, 'activate' | 'release'>>,
+    private readonly remote: Pick<StudioRemoteNamespace, 'snapshot' | 'update'> & Partial<Pick<StudioRemoteNamespace, 'activate' | 'release' | 'recoverDraft'>>,
     private readonly draftKey: string,
     private readonly options: PollOptions = {},
   ) {
@@ -123,6 +124,13 @@ export class StudioController {
     const response = await this.remote.activate({ draftKey: this.draftKey })
     if (!response.ok) throw new Error(messageOf(response.error))
     this.setView({ draft: response.value, error: null })
+  }
+
+  async recoverDraft(): Promise<boolean> {
+    if (this.remote.recoverDraft === undefined) throw new Error('恢复草稿功能尚未加载，请在安装新版后重启 Harness。')
+    const response = await this.remote.recoverDraft()
+    if (!response.ok) throw new Error(messageOf(response.error))
+    return response.value.restored
   }
 
   registerBeforeClose(flush: () => void): () => void {

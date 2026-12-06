@@ -14,6 +14,7 @@ function controller(overrides: Record<string, unknown> = {}) {
     ...overrides,
   }
   return {
+    recoverDraft: vi.fn().mockResolvedValue(true),
     registerBeforeClose: vi.fn((_flush: () => void) => () => undefined),
     subscribe: vi.fn(() => () => undefined),
     getSnapshot: vi.fn(() => view),
@@ -36,6 +37,50 @@ describe('MarkdownStudioTab', () => {
     expect(screen.queryByText('未保存')).toBeNull()
     expect(screen.getByText('Writing')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /保存|选择/u })).toBeNull()
+  })
+
+  it('places the recovery button immediately to the right of the mode controls', () => {
+    render(<MarkdownStudioTab openHome={() => {}} controller={controller() as never} />)
+    const reading = screen.getByRole('tab', { name: '阅读模式' })
+    const button = screen.getByRole('button', { name: '恢复草稿' })
+    expect(reading.parentElement?.nextElementSibling).toBe(button)
+    expect(button.textContent).toBe('恢复草稿')
+  })
+
+  it('requests recovery once while busy and never edits the current content', async () => {
+    const fake = controller()
+    let finish!: (value: boolean) => void
+    fake.recoverDraft.mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve }))
+    render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
+    const button = screen.getByRole('button', { name: '恢复草稿' }) as HTMLButtonElement
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(fake.recoverDraft).toHaveBeenCalledTimes(1)
+    expect(button.disabled).toBe(true)
+    await act(async () => { finish(true) })
+    expect(screen.getByRole('status').textContent).toContain('当前内容已保留')
+    expect(fake.edit).not.toHaveBeenCalled()
+    expect(button.disabled).toBe(false)
+  })
+
+  it('reports a missing recovery without changing the current content', async () => {
+    const fake = controller()
+    fake.recoverDraft.mockResolvedValue(false)
+    render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '恢复草稿' })) })
+    expect(screen.getByRole('status').textContent).toBe('暂无可恢复的草稿。')
+    expect(fake.edit).not.toHaveBeenCalled()
+  })
+
+  it('shows a recovery error and enables a retry without changing current content', async () => {
+    const fake = controller()
+    fake.recoverDraft.mockRejectedValueOnce(new Error('连接失败'))
+    render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
+    const button = screen.getByRole('button', { name: '恢复草稿' }) as HTMLButtonElement
+    await act(async () => { fireEvent.click(button) })
+    expect(screen.getByRole('alert').textContent).toBe('连接失败')
+    expect(button.disabled).toBe(false)
+    expect(fake.edit).not.toHaveBeenCalled()
   })
 
   it('sends source edits to the controller after the debounce window', async () => {

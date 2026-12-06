@@ -116,6 +116,33 @@ describe('MarkdownStudioRuntime', () => {
     await closing
   })
 
+  it('opens a recovery copy while leaving current draft, active target and disk unchanged', async () => {
+    const store = { load: vi.fn().mockResolvedValue({ draft: recovered }), save: vi.fn().mockResolvedValue(undefined) }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    runtime.snapshot('source-tab')
+    const current = await runtime.action({ action: 'new', content: '' })
+    await runtime.activate(current.draftKey!)
+    const before = runtime.snapshot(current.draftKey!)
+    store.save.mockClear()
+    expect(runtime.recoverDraft()).toEqual({ restored: true })
+    const request = runtime.openRequest()
+    expect(request.draftKey).not.toBe(current.draftKey)
+    expect(runtime.snapshot(request.draftKey!)).toMatchObject({ content: 'recovered content', title: 'recovered.md', dirty: true })
+    expect(runtime.snapshot(request.draftKey!).documentId).not.toBe(recovered.documentId)
+    expect(runtime.snapshot(current.draftKey!)).toEqual(before)
+    expect((await runtime.action({ action: 'save_current' })).draftKey).toBe(current.draftKey)
+    expect(store.save).not.toHaveBeenCalled()
+  })
+
+  it('returns no recovery without changing the current draft or opening tabs', async () => {
+    const store = { load: async () => ({}), save: vi.fn() }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    const before = runtime.openRequest()
+    expect(runtime.recoverDraft()).toEqual({ restored: false })
+    expect(runtime.openRequest()).toEqual(before)
+    expect(store.save).not.toHaveBeenCalled()
+  })
+
   it('serializes disk writes so a slow old save cannot overwrite newer content', async () => {
     let finish!: () => void
     const store = {

@@ -82,6 +82,17 @@ export class MarkdownStudioRuntime {
     await this.persistSafely(closed)
   }
 
+  recoverDraft(): { restored: boolean } {
+    const recovery = this.recovered
+    if (recovery === undefined) return { restored: false }
+    // Open an independent copy: never replace the current writer or its edits.
+    const draftKey = randomUUID()
+    const state = this.createState({ ...recovery, documentId: randomUUID(), dirty: true })
+    this.states.set(draftKey, state)
+    this.request = { serial: this.request.serial + 1, draftKey }
+    return { restored: true }
+  }
+
   openRequest(): StudioOpenRequest {
     return this.request
   }
@@ -218,6 +229,11 @@ export default class MarkdownStudioHost extends TypertRemoteService {
   async release(input: KeyedDraftInput): Promise<KeyedDraftInput> {
     await (await this.runtime).release(input.draftKey)
     return input
+  }
+
+  @Remote('recoverDraft')
+  async recoverDraft(): Promise<{ restored: boolean }> {
+    return (await this.runtime).recoverDraft()
   }
 
   @Remote('openRequest')

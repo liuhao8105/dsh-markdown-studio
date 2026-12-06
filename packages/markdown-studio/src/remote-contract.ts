@@ -102,6 +102,11 @@ const spec = {
       parameters: [{ name: 'input', source: 'json', codec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput), strictCodec: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput) }],
       result: codec('@wall/dsh-markdown-studio#KeyedDraftInput', () => keyedInput),
     },
+    'markdownStudio/recoverDraft': {
+      service: 'markdownStudio', description: 'Open the latest recovery draft as an independent writer tab without replacing current edits.', invocation: { kind: 'direct' },
+      parameters: [],
+      result: codec('@wall/dsh-markdown-studio#RecoveryResult', () => z.object({ restored: z.boolean() }).strict()),
+    },
     'markdownStudio/openRequest': {
       service: 'markdownStudio', description: 'Read the latest model-requested writer tab.', invocation: { kind: 'direct' },
       parameters: [],
