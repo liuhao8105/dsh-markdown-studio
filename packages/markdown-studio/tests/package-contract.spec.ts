@@ -18,7 +18,7 @@ describe('installable bundle contract', () => {
     }
 
     expect(manifest.name).toBe('@wall/dsh-markdown-studio')
-    expect(manifest.version).toBe('0.2.2-rc.5.compat.27')
+    expect(manifest.version).toBe('0.2.2-rc.5.compat.28')
     const supportedHosts = '0.2.2-rc.3 || 0.2.2-rc.5'
     expect(manifest.engines?.dsh).toBe(supportedHosts)
 

@@ -33,7 +33,8 @@ const CSS = `
 .markdownStudioRecover{flex:none;border-radius:8px;padding:9px 11px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
 .markdownStudioRecover:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .markdownStudioRecover:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.markdownStudioRecover:disabled{opacity:.55;cursor:wait}
+.markdownStudioMode:disabled{opacity:.55;cursor:default}
+.markdownStudioRecover:disabled[aria-busy=true]{cursor:wait}
 .markdownStudioRecoveryNotice{margin:8px 12px 0;color:var(--dsw-alias-label-secondary,#545557);font-size:12px;line-height:1.5}
 .markdownStudioMode svg{display:block}
 .markdownStudioMode[aria-selected=true]{background:var(--dsw-alias-button-elevated-fill,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);box-shadow:0 1px 3px rgba(0,0,0,.12)}

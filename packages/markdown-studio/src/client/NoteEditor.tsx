@@ -115,6 +115,7 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
     <header className="markdownStudioToolbar">
       <button onClick={changeMode}>{mode === 'source' ? '阅读模式' : '编辑模式'}</button>
       <button type="button" className="markdownStudioMode" aria-label="撤销" data-studio-hint="撤销（⌘Z / Ctrl+Z）" disabled={!history.canUndo} onMouseDown={event => event.preventDefault()} onClick={history.undo}><UndoIcon /></button>
+      <button type="button" className="markdownStudioMode" aria-label="重做" data-studio-hint="重做（⌘⇧Z / Ctrl+Shift+Z）" disabled={!history.canRedo} onMouseDown={event => event.preventDefault()} onClick={history.redo}><UndoIcon redo /></button>
       <button onClick={() => void save()} disabled={busy || (!dirty && mode === 'source')}>保存到 Obsidian</button>
       <span role="status">{busy ? '保存中…' : dirty ? '未保存' : '已同步'}</span>
     </header>

@@ -39,11 +39,15 @@ describe('MarkdownStudioTab', () => {
     expect(screen.queryByRole('button', { name: /^保存$|选择/u })).toBeNull()
   })
 
-  it('places the recovery button immediately to the right of the mode controls', () => {
+  it('places undo, redo and recovery to the right of the mode controls', () => {
     render(<MarkdownStudioTab openHome={() => {}} controller={controller() as never} />)
     const reading = screen.getByRole('tab', { name: '阅读模式' })
     const button = screen.getByRole('button', { name: '恢复上次保存' })
-    expect(reading.parentElement?.nextElementSibling).toBe(button)
+    const undo = screen.getByRole('button', { name: '撤销' })
+    const redo = screen.getByRole('button', { name: '重做' })
+    expect(reading.parentElement?.nextElementSibling).toBe(undo)
+    expect(undo.nextElementSibling).toBe(redo)
+    expect(redo.nextElementSibling).toBe(button)
     expect(button.textContent).toBe('')
     expect(button.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.8')
     expect(button.getAttribute('data-studio-hint')).toBe('恢复上次保存')
@@ -101,6 +105,25 @@ describe('MarkdownStudioTab', () => {
     const next = EditorView.findFromDOM(container.querySelector('.cm-editor') as HTMLElement)!
     fireEvent.keyDown(container.querySelector('.cm-content')!, { key: 'z', ctrlKey: true })
     expect(next.state.doc.toString()).toBe('# A')
+  })
+
+  it('redoes via toolbar and disables redo when a new edit branches history', () => {
+    const fake = controller()
+    const { container } = render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
+    const editor = EditorView.findFromDOM(container.querySelector('.cm-editor') as HTMLElement)!
+    const undo = screen.getByRole('button', { name: '撤销' }) as HTMLButtonElement
+    const redo = screen.getByRole('button', { name: '重做' }) as HTMLButtonElement
+    expect(undo.disabled).toBe(true)
+    expect(redo.disabled).toBe(true)
+    act(() => editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'first' } }))
+    fireEvent.click(undo)
+    expect(redo.disabled).toBe(false)
+    fireEvent.click(redo)
+    expect(editor.state.doc.toString()).toBe('first')
+    expect(redo.disabled).toBe(true)
+    fireEvent.click(undo)
+    act(() => editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: 'new edit' } }))
+    expect(redo.disabled).toBe(true)
   })
 
   it('sends source edits to the controller after the debounce window', async () => {

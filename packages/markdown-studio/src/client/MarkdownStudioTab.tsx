@@ -138,15 +138,17 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
             <BookOpenIcon />
           </button>
         </div>
+        <button type="button" className="markdownStudioMode markdownStudioRecover" aria-label="撤销" data-studio-hint="撤销（⌘Z / Ctrl+Z）" disabled={!history.canUndo} onMouseDown={event => event.preventDefault()} onClick={history.undo}><UndoIcon /></button>
+        <button type="button" className="markdownStudioMode markdownStudioRecover" aria-label="重做" data-studio-hint="重做（⌘⇧Z / Ctrl+Shift+Z）" disabled={!history.canRedo} onMouseDown={event => event.preventDefault()} onClick={history.redo}><UndoIcon redo /></button>
         <button
           type="button"
           className="markdownStudioMode markdownStudioRecover"
           aria-label="恢复上次保存"
           data-studio-hint="恢复上次保存"
           disabled={recovering}
+          aria-busy={recovering}
           onClick={() => { void recoverDraft() }}
         ><RestoreIcon /></button>
-        <button type="button" className="markdownStudioMode markdownStudioRecover" aria-label="撤销" data-studio-hint="撤销（⌘Z / Ctrl+Z）" disabled={!history.canUndo} onMouseDown={event => event.preventDefault()} onClick={history.undo}><UndoIcon /></button>
         <span className="markdownStudioStatus">Writing</span>
       </header>
       {recoveryMessage && <div className="markdownStudioRecoveryNotice" role="status">{recoveryMessage}</div>}
