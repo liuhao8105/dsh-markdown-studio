@@ -143,6 +143,17 @@ describe('MarkdownStudioRuntime', () => {
     expect(store.save).not.toHaveBeenCalled()
   })
 
+  it('requests close for the active writer without deleting or replacing its draft', async () => {
+    const store = { load: async () => ({}), save: vi.fn().mockResolvedValue(undefined) }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+    expect(await runtime.action({ action: 'close' })).toMatchObject({ ok: false, reason: 'no-active-draft' })
+    const opened = await runtime.action({ action: 'new', content: '保留文章' })
+    const before = runtime.snapshot(opened.draftKey!)
+    expect(await runtime.action({ action: 'close' })).toMatchObject({ ok: true, action: 'close', openWindow: false, draftKey: opened.draftKey })
+    expect(runtime.openRequest()).toMatchObject({ draftKey: null, closeDraftKey: opened.draftKey })
+    expect(runtime.snapshot(opened.draftKey!)).toEqual(before)
+  })
+
   it('serializes disk writes so a slow old save cannot overwrite newer content', async () => {
     let finish!: () => void
     const store = {

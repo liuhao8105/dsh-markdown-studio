@@ -1,3 +1,4 @@
+import { useTextHistory, UndoIcon } from './use-text-history.tsx'
 import { StudioNavigationButton } from './StudioNavigationButton.tsx'
 import { SidebarHomeButton } from './SidebarHomeButton.tsx'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -80,6 +81,8 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
     schedule({ title: titleRef.current, content: next })
   }
 
+  const history = useTextHistory(content, changeContent, draft?.documentId)
+
   const recoverDraft = async (): Promise<void> => {
     if (recoveryBusy.current) return
     recoveryBusy.current = true
@@ -103,6 +106,7 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
     <section
       className="markdownStudioRoot"
       aria-label="Markdown 写作器"
+      onKeyDownCapture={history.keyDown}
       onBlurCapture={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) flushPending()
       }}
@@ -142,6 +146,7 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
           disabled={recovering}
           onClick={() => { void recoverDraft() }}
         ><RestoreIcon /></button>
+        <button type="button" className="markdownStudioMode markdownStudioRecover" aria-label="撤销" data-studio-hint="撤销（⌘Z / Ctrl+Z）" disabled={!history.canUndo} onMouseDown={event => event.preventDefault()} onClick={history.undo}><UndoIcon /></button>
         <span className="markdownStudioStatus">Writing</span>
       </header>
       {recoveryMessage && <div className="markdownStudioRecoveryNotice" role="status">{recoveryMessage}</div>}
@@ -159,8 +164,8 @@ export function MarkdownStudioTab({ controller, openHome, openVault }: MarkdownS
       />
       <div className="markdownStudioEditor" role="tabpanel">
         {mode === 'source'
-          ? <SourceEditor value={content} onChange={changeContent} />
-          : <WysiwygEditor value={content} onChange={changeContent} />}
+          ? <SourceEditor value={content} onChange={history.change} />
+          : <WysiwygEditor value={content} onChange={history.change} />}
       </div>
     </section>
   )

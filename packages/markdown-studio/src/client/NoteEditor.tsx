@@ -1,3 +1,4 @@
+import { useTextHistory, UndoIcon } from './use-text-history.tsx'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { editorViewCtx } from '@milkdown/core'
 import { getMarkdown } from '@milkdown/utils'
@@ -79,6 +80,8 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
     const content = initial.content.includes('\r\n') ? text.replace(/\r?\n/g, '\r\n') : text
     update({ ...latest.current, content }, content === saved && !inFlight.has(key))
   }
+  const history = useTextHistory(note.content, edit, initial.identity)
+
   async function save() {
     if (busy || inFlight.has(key)) return
     if (mode === 'visual') flushVisual()
@@ -108,9 +111,10 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
     visual.current = null
     setMode(mode === 'source' ? 'visual' : 'source')
   }
-  return <section className="markdownStudioRoot" style={{flex: 1}} aria-label="Obsidian 笔记编辑器" onBlurCapture={() => { if (mode === 'visual') flushVisual() }}>
+  return <section className="markdownStudioRoot" style={{flex: 1}} aria-label="Obsidian 笔记编辑器" onKeyDownCapture={history.keyDown} onBlurCapture={() => { if (mode === 'visual') flushVisual() }}>
     <header className="markdownStudioToolbar">
       <button onClick={changeMode}>{mode === 'source' ? '阅读模式' : '编辑模式'}</button>
+      <button type="button" className="markdownStudioMode" aria-label="撤销" data-studio-hint="撤销（⌘Z / Ctrl+Z）" disabled={!history.canUndo} onMouseDown={event => event.preventDefault()} onClick={history.undo}><UndoIcon /></button>
       <button onClick={() => void save()} disabled={busy || (!dirty && mode === 'source')}>保存到 Obsidian</button>
       <span role="status">{busy ? '保存中…' : dirty ? '未保存' : '已同步'}</span>
     </header>
@@ -128,7 +132,7 @@ export function NoteEditor({ remote, path, initial, draftScope }: {
         } catch { setError('重新读取失败，本地修改已保留。') }
       }}>重新载入</button></div>}
     <div className="markdownStudioEditor">{mode === 'source'
-      ? <SourceEditor value={note.content} onChange={edit} />
-      : <WysiwygEditor value={note.content.slice(front.length)} onChange={body => edit(front + body)} onReady={editor => { visual.current = editor; visualBaseline.current = editor.action(ctx => ctx.get(editorViewCtx).state.doc) }} />}</div>
+      ? <SourceEditor value={note.content} onChange={history.change} />
+      : <WysiwygEditor value={note.content.slice(front.length)} onChange={body => history.change(front + body)} onReady={editor => { visual.current = editor; visualBaseline.current = editor.action(ctx => ctx.get(editorViewCtx).state.doc) }} />}</div>
   </section>
 }

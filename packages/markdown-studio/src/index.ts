@@ -98,6 +98,13 @@ export class MarkdownStudioRuntime {
   }
 
   async action(args: StudioActionArgs): Promise<StudioActionResult> {
+    if (args.action === 'close') {
+      const key = this.activeKey
+      const state = key === undefined ? undefined : this.states.get(key)
+      if (key === undefined || state === undefined) return { ...dispatchStudioAction(this.createState(), args), ok: false, reason: 'no-active-draft' }
+      this.request = { serial: this.request.serial + 1, draftKey: null, closeDraftKey: key }
+      return { ...dispatchStudioAction(state, args), draftKey: key, openRequestId: this.request.serial }
+    }
     let draftKey = this.activeKey
     let state: DraftState
     if (['show', 'new', 'open'].includes(args.action)) {

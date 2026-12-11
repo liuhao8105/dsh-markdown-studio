@@ -30,6 +30,7 @@ function draftKeyOf(tab: SidebarRightTabInfo['tab']): string {
   return typeof params?.draftKey === 'string' && params.draftKey.length > 0 ? params.draftKey : tab.contentId
 }
 
+type CloseWriters = Map<string, () => Promise<void>>
 type WriterTabs = Map<SidebarRightTabInfo['tab']['id'], () => void>
 
 export function existingWriter<T extends { tabId: string; kind: string; sessionId: string }>(
@@ -43,7 +44,8 @@ export function existingWriter<T extends { tabId: string; kind: string; sessionI
   return writers.at(-1)
 }
 
-function StudioBody({ registry, useTabInfo, remote, writers }: {
+function StudioBody({ registry, useTabInfo, remote, writers, closers }: {
+  readonly closers: CloseWriters
   readonly writers: WriterTabs
   readonly remote: VaultRemote
   readonly registry: StudioControllerRegistry
@@ -59,6 +61,12 @@ function StudioBody({ registry, useTabInfo, remote, writers }: {
   }, [tab.visible, tab.id, writers])
   useEffect(() => () => { writers.delete(tab.id) }, [tab.id, writers])
   const controller = registry.get(draftKeyOf(tab), tab.contentId)
+  useEffect(() => {
+    const key = draftKeyOf(tab)
+    const close = async () => { await controller.flush(); tab.actions.close() }
+    closers.set(key, close)
+    return () => { if (closers.get(key) === close) closers.delete(key) }
+  }, [controller, closers, tab])
   useEffect(() => {
     if (tab.visible && !vault) void controller.activate().catch(() => undefined)
   }, [controller, tab.visible, vault])
@@ -97,8 +105,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
 
   const disposeStyles = ctx.effect(() => installStyles(), 'markdown-studio: styles')
   const writers: WriterTabs = new Map()
+  const closers: CloseWriters = new Map()
   const registry = new StudioControllerRegistry(markdownStudio)
   const coordinator = new OpenCoordinator(markdownStudio, {
+    close: async draftKey => { await closers.get(draftKey)?.() },
     open: draftKey => ctx.sidebarRight.openTab('markdown-studio', { params: { draftKey } }),
   })
   const disposeTab = ctx.effect(() => ctx.sidebarRightTabs.register({
@@ -147,7 +157,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   )), 'markdown-studio: tab title')
   const disposeSlot = ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
     { name: 'sidebar.right.pane.tab', key: MARKDOWN_STUDIO_ID },
-    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioBody writers={writers} remote={markdownStudio} registry={registry} useTabInfo={useTabInfo} />,
+    ({ useTabInfo }: { readonly useTabInfo: UseSidebarRightTabInfo }) => <StudioBody closers={closers} writers={writers} remote={markdownStudio} registry={registry} useTabInfo={useTabInfo} />,
   )), 'markdown-studio: tab body')
   const disposeClose = ctx.effect(() => ctx.sidebarRight.registerCloseHandler(
     'markdown-studio',

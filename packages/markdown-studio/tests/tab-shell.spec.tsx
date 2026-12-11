@@ -87,6 +87,22 @@ describe('MarkdownStudioTab', () => {
     expect(fake.edit).not.toHaveBeenCalled()
   })
 
+  it('undoes and redoes actual source edits via button and shortcuts across mode switches', async () => {
+    const fake = controller()
+    const { container } = render(<MarkdownStudioTab openHome={() => {}} controller={fake as never} />)
+    const view = EditorView.findFromDOM(container.querySelector('.cm-editor') as HTMLElement)!
+    act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '新内容' } }))
+    fireEvent.click(screen.getByRole('button', { name: '撤销' }))
+    expect(view.state.doc.toString()).toBe('# A')
+    fireEvent.keyDown(container.querySelector('.cm-content')!, { key: 'z', metaKey: true, shiftKey: true })
+    expect(view.state.doc.toString()).toBe('新内容')
+    fireEvent.click(screen.getByRole('tab', { name: '阅读模式' }))
+    fireEvent.click(screen.getByRole('tab', { name: '编辑模式' }))
+    const next = EditorView.findFromDOM(container.querySelector('.cm-editor') as HTMLElement)!
+    fireEvent.keyDown(container.querySelector('.cm-content')!, { key: 'z', ctrlKey: true })
+    expect(next.state.doc.toString()).toBe('# A')
+  })
+
   it('sends source edits to the controller after the debounce window', async () => {
     vi.useFakeTimers()
     const fake = controller()

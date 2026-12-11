@@ -138,9 +138,14 @@ export class StudioController {
     return () => { this.beforeClose.delete(flush) }
   }
 
-  async release(): Promise<void> {
+  async flush(): Promise<void> {
     for (const flush of this.beforeClose) flush()
     await this.editQueue
+    if (this.view.error !== null || this.view.draft?.diagnostic !== undefined) throw new Error(this.view.error ?? this.view.draft?.diagnostic)
+  }
+
+  async release(): Promise<void> {
+    await this.flush()
     if (this.remote.release === undefined) return
     const response = await this.remote.release({ draftKey: this.draftKey })
     if (!response.ok) throw new Error(messageOf(response.error))
@@ -157,6 +162,7 @@ export class StudioController {
 }
 
 export interface OpenCoordinatorOptions extends PollOptions {
+  readonly close?: (draftKey: string) => void | Promise<void>
   readonly open: (draftKey: string) => void | Promise<void>
 }
 
@@ -199,9 +205,10 @@ export class OpenCoordinator {
       const response = await this.remote.openRequest()
       if (!this.isCurrent(generation)) return
       if (!response.ok) throw response.error
-      if (response.value.draftKey !== null && response.value.serial > this.lastSerial) {
+      if (response.value.serial > this.lastSerial) {
+        if (response.value.closeDraftKey !== undefined) await this.options.close?.(response.value.closeDraftKey)
+        else if (response.value.draftKey !== null) await this.options.open(response.value.draftKey)
         this.lastSerial = response.value.serial
-        await this.options.open(response.value.draftKey)
       }
       this.backoffMs = this.pollMs
     } catch {

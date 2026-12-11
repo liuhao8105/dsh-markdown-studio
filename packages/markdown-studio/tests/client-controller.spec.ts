@@ -103,6 +103,18 @@ describe('StudioController', () => {
     await expect(new StudioController(remote, 'tab-a').recoverDraft()).rejects.toThrow('offline')
   })
 
+  it('routes close requests exactly once without opening another writer', async () => {
+    const remote = { openRequest: vi.fn().mockResolvedValue({ ok: true, value: { serial: 5, draftKey: null, closeDraftKey: 'target' } }) }
+    const open = vi.fn(), close = vi.fn().mockResolvedValue(undefined)
+    const coordinator = new OpenCoordinator(remote, { open, close, pollMs: 100 })
+    coordinator.start()
+    await vi.advanceTimersByTimeAsync(250)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(close).toHaveBeenCalledWith('target')
+    expect(open).not.toHaveBeenCalled()
+    coordinator.stop()
+  })
+
   it('backs off after a Remote failure and recovers without an unhandled rejection', async () => {
     const remote = {
       snapshot: vi.fn()

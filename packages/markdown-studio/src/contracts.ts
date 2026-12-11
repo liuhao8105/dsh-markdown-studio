@@ -41,6 +41,7 @@ export interface KeyedDraftInput {
 export interface KeyedUpdateDraftInput extends UpdateDraftInput, KeyedDraftInput {}
 
 export interface StudioOpenRequest {
+  readonly closeDraftKey?: string
   readonly serial: number
   readonly draftKey: string | null
 }

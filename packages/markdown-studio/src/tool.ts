@@ -2,7 +2,7 @@ import { ToolArgsError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { DraftMutation, DraftSnapshot } from './contracts.ts'
 import type { DraftState } from './draft-state.ts'
 
-export type StudioAction = 'show' | 'new' | 'open' | 'save_current' | 'prepare_save' | 'mark_saved' | 'status'
+export type StudioAction = 'close' | 'show' | 'new' | 'open' | 'save_current' | 'prepare_save' | 'mark_saved' | 'status'
 
 export interface StudioActionArgs {
   readonly action: string
@@ -64,6 +64,8 @@ function mutationResult(action: StudioAction, mutation: DraftMutation): StudioAc
 
 export function dispatchStudioAction(state: DraftState, args: StudioActionArgs): StudioActionResult {
   switch (args.action) {
+    case 'close':
+      return resultOf('close', state.snapshot(), { openWindow: false, instruction: '已请求关闭当前写作标签；等待客户端执行，不代表已关闭。不关闭 Harness，不删除文章或恢复草稿。' })
     case 'show':
       return resultOf('show', state.show())
     case 'new':
@@ -118,12 +120,12 @@ export function createMarkdownStudioTool(
 ) {
   return defineTool({
     name: 'markdown_studio',
-    description: '控制右侧栏 Markdown 写作器。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存默认规则：只要写作窗口已打开，用户说“保存”“保存一下”“排版后保存”等且没有明确指定其他内容时，必须调用 save_current，取得当前活动写作器的完整 Markdown 正文和 revision；禁止改用聊天消息、旧草稿或自行重建正文。保存与排版后保存只能直接写入用户指定路径或当前 path，不得调用 show/new/open，不得新建窗口或另行展示正文；两者都没有路径时只询问保存路径。写入并读回核对后调用 mark_saved，传入 save_current 的 draftKey、documentId 和 revision。排版改变正文时，另传磁盘读回的完整 content，成功后同一个标签会同步排版结果；若修订冲突或切换标签导致失败，报告已写入文件、未同步编辑器。prepare_save 是兼容旧流程的同义动作。此工具本身不读写用户文件。',
+    description: '控制右侧栏 Markdown 写作器。用户要求关闭写作窗口、关闭编辑器时调用 close；只关闭当前活动写作标签，不关闭 Harness，不删除文件。用户明确了文章标题时，在 new/open 中传入 title。打开文件：先用 read 读取，再以 open 传入 file_path 和 content。保存默认规则：只要写作窗口已打开，用户说“保存”“保存一下”“排版后保存”等且没有明确指定其他内容时，必须调用 save_current，取得当前活动写作器的完整 Markdown 正文和 revision；禁止改用聊天消息、旧草稿或自行重建正文。保存与排版后保存只能直接写入用户指定路径或当前 path，不得调用 show/new/open，不得新建窗口或另行展示正文；两者都没有路径时只询问保存路径。写入并读回核对后调用 mark_saved，传入 save_current 的 draftKey、documentId 和 revision。排版改变正文时，另传磁盘读回的完整 content，成功后同一个标签会同步排版结果；若修订冲突或切换标签导致失败，报告已写入文件、未同步编辑器。prepare_save 是兼容旧流程的同义动作。此工具本身不读写用户文件。',
     parameters: {
       action: {
         type: 'string',
         required: true,
-        enum: ['show', 'new', 'open', 'save_current', 'prepare_save', 'mark_saved', 'status'],
+        enum: ['close', 'show', 'new', 'open', 'save_current', 'prepare_save', 'mark_saved', 'status'],
         description: '要执行的写作器动作。未指定保存对象时使用 save_current 保存当前活动写作器。',
       },
       file_path: { type: 'string', description: 'open 或 mark_saved 使用的文件路径。' },
@@ -139,7 +141,7 @@ export function createMarkdownStudioTool(
         additionalProperties: false,
         properties: {
           ok: { type: 'boolean', required: true },
-          action: { type: 'string', required: true, enum: ['show', 'new', 'open', 'save_current', 'prepare_save', 'mark_saved', 'status'] },
+          action: { type: 'string', required: true, enum: ['close', 'show', 'new', 'open', 'save_current', 'prepare_save', 'mark_saved', 'status'] },
           documentId: { type: 'string', required: true },
           revision: { type: 'number', required: true },
           stateVersion: { type: 'number', required: true },

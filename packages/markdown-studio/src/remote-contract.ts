@@ -32,6 +32,7 @@ const updateInput = z.object({
 
 const keyedInput = z.object({ draftKey: z.string().min(1) }).strict()
 const openRequest = z.object({
+  closeDraftKey: z.string().min(1).optional(),
   serial: z.number().int().nonnegative(),
   draftKey: z.string().min(1).nullable(),
 }).strict()
