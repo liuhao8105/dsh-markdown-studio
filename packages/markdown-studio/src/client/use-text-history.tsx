@@ -52,5 +52,5 @@ export function useTextHistory(value: string, apply: (text: string) => void, ide
 }
 
 export function UndoIcon({ redo = false }: { redo?: boolean }) {
-  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform={redo ? 'translate(24 0) scale(-1 1)' : undefined}><path d="M3 10a9 9 0 1 1 2.7 8.4" /><path d="M3 3v7h7" /></g></svg>
+  return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g transform={redo ? 'translate(24 0) scale(-1 1)' : undefined}><path d="M20 12H4" /><path d="m10 6-6 6 6 6" /></g></svg>
 }
