@@ -9,7 +9,8 @@ const CSS = `
 .studioObsidianIcon{fill:#9974f8}
 @media(prefers-color-scheme:dark){.studioObsidianIcon{fill:#a88bfa}}
 [data-studio-hint]{position:relative}
-[data-studio-hint]::after{content:attr(data-studio-hint);position:absolute;z-index:20;left:calc(100% + 5px);top:50%;transform:translateY(-50%);padding:4px 8px;border-radius:5px;background:var(--dsw-alias-bg-layer-2,#333);color:var(--dsw-alias-label-primary,#fff);box-shadow:0 1px 5px #0004;font:inherit;font-size:12px;white-space:nowrap;pointer-events:none;visibility:hidden}
+[data-studio-hint]::after{content:attr(data-studio-hint);position:absolute;z-index:20;left:0;top:calc(100% + 8px);transform:none;padding:4px 8px;border-radius:5px;background:var(--dsw-alias-bg-layer-2,#333);color:var(--dsw-alias-label-primary,#fff);box-shadow:0 1px 5px #0004;font:inherit;font-size:12px;white-space:nowrap;pointer-events:none;visibility:hidden}
+[data-studio-hint]:hover,[data-studio-hint]:focus-visible{z-index:30}
 [data-studio-hint]:hover::after,[data-studio-hint]:focus-visible::after{visibility:visible}
 .markdownStudioHome:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .studioFolderNav,.studioFolderList{font-size:var(--dsh-content-font-size-secondary, 13px);line-height:1.5}
@@ -24,7 +25,7 @@ const CSS = `
 .studioNoteText{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 
 .markdownStudioRoot{height:100%;min-height:0;display:flex;flex-direction:column;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1b1b1c);font-family:var(--ds-font-family-text,system-ui,sans-serif)}
-.markdownStudioToolbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-1,#fff)}
+.markdownStudioToolbar{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(0,0,0,.1));background:var(--dsw-alias-bg-layer-1,#fff)}
 .markdownStudioDocumentTitle{box-sizing:border-box;width:100%;flex:0 0 auto;border:0;border-radius:0;padding:18px 20px 12px;background:transparent;color:var(--dsw-alias-label-primary,#1b1b1c);font:700 1.5em/1.25 var(--ds-font-family-text,system-ui,sans-serif);outline:none}
 .markdownStudioDocumentTitle::placeholder{color:var(--dsw-alias-label-tertiary,#8a8d91)}
 .markdownStudioDocumentTitle:focus{box-shadow:none}
@@ -33,7 +34,8 @@ const CSS = `
 .markdownStudioRecover{flex:none;border-radius:8px;padding:9px 11px;background:var(--dsw-alias-bg-module-platform,rgba(0,0,0,.04))}
 .markdownStudioRecover:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
 .markdownStudioRecover:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-.markdownStudioMode:disabled{opacity:.55;cursor:default}
+.markdownStudioMode:disabled{cursor:default;color:var(--dsw-alias-label-tertiary,#8a8d91)}
+.markdownStudioMode:disabled svg{opacity:.55}
 .markdownStudioRecover:disabled[aria-busy=true]{cursor:wait}
 .markdownStudioRecoveryNotice{margin:8px 12px 0;color:var(--dsw-alias-label-secondary,#545557);font-size:12px;line-height:1.5}
 .markdownStudioMode svg{display:block}
