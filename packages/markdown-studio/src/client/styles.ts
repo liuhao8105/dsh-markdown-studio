@@ -9,7 +9,7 @@ const CSS = `
 .studioObsidianIcon{fill:#9974f8}
 @media(prefers-color-scheme:dark){.studioObsidianIcon{fill:#a88bfa}}
 [data-studio-hint]{position:relative}
-[data-studio-hint]::after{content:attr(data-studio-hint);position:absolute;z-index:20;left:0;top:calc(100% + 8px);transform:none;padding:4px 8px;border-radius:5px;background:var(--dsw-alias-bg-layer-2,#333);color:var(--dsw-alias-label-primary,#fff);box-shadow:0 1px 5px #0004;font:inherit;font-size:12px;white-space:nowrap;pointer-events:none;visibility:hidden}
+[data-studio-hint]::after{content:attr(data-studio-hint);position:absolute;z-index:20;left:0;top:calc(100% + 8px);transform:none;box-sizing:border-box;max-width:min(50vw,calc(100vw - 24px));padding:3px 7px;border-radius:var(--dsw-radius-sm,6px);background:var(--dsw-alias-tooltip-bg,#f5f5f5);color:var(--dsw-alias-tooltip-label,#333);box-shadow:none;font:inherit;font-size:13px;line-height:20px;white-space:pre-line;overflow-wrap:break-word;pointer-events:none;visibility:hidden}
 [data-studio-hint]:hover,[data-studio-hint]:focus-visible{z-index:30}
 [data-studio-hint]:hover::after,[data-studio-hint]:focus-visible::after{visibility:visible}
 .markdownStudioHome:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.12))}
