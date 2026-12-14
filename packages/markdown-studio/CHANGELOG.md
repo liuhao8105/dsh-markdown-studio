@@ -1,3 +1,10 @@
+## 0.3.0-rc.2.compat.1
+
+- 适配 Harness 0.3.0-rc.2：开发 SDK 与运行时 peer 更新到 0.3.0-rc.2，并重新类型检查、测试、构建和打包。
+- `engines.dsh` 从精确的 `0.3.0-rc.1` 改为 `^0.3.0-rc.2`。同一 0.3 系列的后续版本（含预发布）不再因精确版本号被拦截；0.4 起仍需重新验证。
+- 各 `@deepseek-ai/dsh-*` peer 同步为相同范围；新增 `pnpm check:host [版本]` 与 package-contract 范围测试，避免以后只有精确版本号、或把下一大版本误放进来。
+- Harness 0.3.0-rc.1 → 0.3.0-rc.2 对插件直接使用的 Host 包（tools、typert-protocol、api-gateway、client-ui-renderer、client-ui-sidebar-right、atomic-write 及开发期类型包）没有接口改动；插件业务代码未改。
+
 ## 0.3.0-rc.1.compat.1
 
 - 适配 Harness 0.3.0-rc.1 / Cordis 4.2，更新宿主版本声明、运行时 peer 及开发 SDK 锁定。

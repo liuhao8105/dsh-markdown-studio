@@ -5,6 +5,7 @@
   "scripts": {
     "test": "vitest --config packages/markdown-studio/vitest.config.ts",
     "typecheck": "pnpm --filter @wall/dsh-markdown-studio typecheck",
+    "check:host": "pnpm --filter @wall/dsh-markdown-studio check:host",
     "build": "pnpm --filter @wall/dsh-markdown-studio build",
     "pack:plugin": "pnpm --filter @wall/dsh-markdown-studio pack:plugin"
   },
