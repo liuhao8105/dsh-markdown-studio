@@ -21,7 +21,7 @@ describe('installable bundle contract', () => {
 
     expect(manifest.peerDependencies?.['@deepseek-ai/cordis']).toBe('~4.2.0')
     expect(manifest.name).toBe('@wall/dsh-markdown-studio')
-    expect(manifest.version).toBe('0.3.0-rc.2.compat.1')
+    expect(manifest.version).toBe('0.3.0-rc.2.compat.2')
     const supportedHosts = '^0.3.0-rc.2'
     expect(manifest.engines?.dsh).toBe(supportedHosts)
 

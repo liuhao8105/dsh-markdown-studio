@@ -40,6 +40,18 @@ describe('WysiwygEditor', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('does not render script-capable link schemes as anchors and keeps the Markdown source intact', async () => {
+    let editor: Editor | undefined
+    const source = '[click](javascript:window.__xss=1)\n\n[ok](https://example.com)'
+    const { container } = render(<WysiwygEditor value={source} onChange={() => undefined} onReady={value => { editor = value }} />)
+    await waitFor(() => expect(editor).toBeDefined())
+    await waitFor(() => expect(container.querySelector('a[href="https://example.com"]')).not.toBeNull())
+    expect([...container.querySelectorAll('a')].map(anchor => anchor.getAttribute('href'))).toEqual(['https://example.com'])
+    expect(container.querySelector('a[href^="javascript:"]')).toBeNull()
+    expect(container.textContent).toContain('click')
+    expect(editor?.action(getMarkdown())).toContain('javascript:window.__xss=1')
+  })
+
   it('surfaces asynchronous editor creation failures through the Error Boundary', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const createEditor = vi.fn().mockRejectedValue(new Error('editor failed'))

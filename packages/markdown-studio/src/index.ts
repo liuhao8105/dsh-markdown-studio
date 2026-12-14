@@ -27,6 +27,11 @@ export interface MarkdownStudioRuntimeOptions {
   readonly maxContentBytes: number
 }
 
+// A connected client can ask for a snapshot with any draft key. Keep that from
+// becoming an unbounded in-memory map by capping live drafts; closing a tab
+// (or creating new ones) frees/reuses the room in normal use.
+export const MAX_LIVE_DRAFTS = 64
+
 export class MarkdownStudioRuntime {
   private diagnostic: string | undefined
   private readonly states = new Map<string, DraftState>()
@@ -85,6 +90,7 @@ export class MarkdownStudioRuntime {
   recoverDraft(): { restored: boolean } {
     const recovery = this.recovered
     if (recovery === undefined) return { restored: false }
+    this.assertRoomForDraft()
     // Open an independent copy: never replace the current writer or its edits.
     const draftKey = randomUUID()
     const state = this.createState({ ...recovery, documentId: randomUUID(), dirty: true })
@@ -109,6 +115,7 @@ export class MarkdownStudioRuntime {
     let state: DraftState
     if (['show', 'new', 'open'].includes(args.action)) {
       draftKey = randomUUID()
+      this.assertRoomForDraft()
       state = args.action === 'show' && this.states.size === 0
         ? this.createState(this.recovered) : this.createState()
       this.states.set(draftKey, state)
@@ -138,9 +145,14 @@ export class MarkdownStudioRuntime {
   private stateFor(draftKey: string): DraftState {
     const held = this.states.get(draftKey)
     if (held !== undefined) return held
+    this.assertRoomForDraft()
     const state = this.createState(this.states.size === 0 ? this.recovered : undefined)
     this.states.set(draftKey, state)
     return state
+  }
+
+  private assertRoomForDraft(): void {
+    if (this.states.size >= MAX_LIVE_DRAFTS) throw new Error(`活跃草稿数量已达上限（${MAX_LIVE_DRAFTS}），请关闭不用的写作标签后重试。`)
   }
 
   private createState(recovered?: RecoveryDraft): DraftState {

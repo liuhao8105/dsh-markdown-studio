@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MarkdownStudioRuntime } from '../src/index.ts'
+import { MAX_LIVE_DRAFTS, MarkdownStudioRuntime } from '../src/index.ts'
 import { RecoveryStore } from '../src/persistence.ts'
 import type { RecoveryDraft } from '../src/contracts.ts'
 
@@ -83,5 +83,13 @@ describe('RecoveryStore', () => {
     await expect(failing.save({ ...draft, content: 'replacement' })).rejects.toThrow('disk full')
 
     await expect(working.load()).resolves.toEqual({ draft })
+  })
+
+  it('bounds the number of live draft states an arbitrary draft key can create', async () => {
+    const store = { load: async () => ({}), save: async () => undefined }
+    const runtime = await MarkdownStudioRuntime.create({ store, maxContentBytes: 1024 })
+
+    for (let index = 0; index < MAX_LIVE_DRAFTS; index += 1) runtime.snapshot(`key-${index}`)
+    expect(() => runtime.snapshot('one-more')).toThrow('活跃草稿数量已达上限')
   })
 })

@@ -1,8 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultValueCtx, Editor, rootCtx } from '@milkdown/core'
 import { listener, listenerCtx } from '@milkdown/plugin-listener'
-import { commonmark } from '@milkdown/preset-commonmark'
+import { commonmark, linkSchema } from '@milkdown/preset-commonmark'
 import { getMarkdown, replaceAll } from '@milkdown/utils'
+import { isSafeMarkdownLink } from './url-safety.ts'
+
+// Commonmark renders links as real anchors. Keep the original destination in
+// the document (so saving is lossless), but never put an unsupported URL
+// scheme such as javascript: into a rendered href.
+const safeLinkSchema = linkSchema.extendSchema(previous => ctx => {
+  const schema = previous(ctx)
+  const toDOM = schema.toDOM
+  if (toDOM === undefined) return schema
+  return {
+    ...schema,
+    toDOM(mark, inline) {
+      if (isSafeMarkdownLink(mark.attrs.href)) return toDOM(mark, inline)
+      return ['span', { 'data-studio-unsafe-link': 'true', title: mark.attrs.title ?? '不支持的链接协议，已禁用' }]
+    },
+  }
+})
 
 export type CreateWysiwygEditor = (
   root: HTMLElement,
@@ -17,6 +34,7 @@ async function createDefaultEditor(
 ): Promise<Editor> {
   return Editor.make()
     .use(commonmark)
+    .use(safeLinkSchema)
     .use(listener)
     .config(ctx => {
       ctx.set(rootCtx, root)
